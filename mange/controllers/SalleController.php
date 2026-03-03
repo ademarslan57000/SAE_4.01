@@ -5,6 +5,10 @@ require_once("models/BatimentModel.php");
 require_once("models/DepartementModel.php");
 
 Class SalleController {
+
+    public function gererSalles(){
+        require_once("views/vue_gest_salle.php");
+    }
     public function afficherCreation() {
         global $pdo;
         if (session_status() == PHP_SESSION_NONE){

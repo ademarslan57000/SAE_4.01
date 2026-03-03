@@ -43,4 +43,27 @@ class AuthController {
         // 3. Charger la vue
         require_once('views/vue_login.php');
     }
+
+    public function deconnexion(){
+        if(session_status() == PHP_SESSION_NONE){
+            session_start();
+        }
+        session_unset();
+        session_destroy();
+
+        header("Location : index.php?p=login");
+        exit();
+    }
+
+    public function afficherAccueil(){
+        global $pdo;
+
+        $sql = "SELECT pass FROM enseignant WHERE login = :login";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute(["login" => $_SESSION["login"]]);
+        $user = $stmt->fetch();
+
+        $doitChangerMdp = ($user["pass"] == md5("declic"));
+        require_once("views/vue_layout.php");
+}
 }

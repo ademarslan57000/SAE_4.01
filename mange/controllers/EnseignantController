@@ -1,0 +1,45 @@
+<?php
+// Fichier : controllers/EnseignementController.php
+
+class EnseignementController {
+
+    public function gererEnseignements() {
+        global $pdo;
+        $messageErreur = null;
+
+        // 1. AJOUT (Lier un enseignant à une matière)
+        if (isset($_POST['ajouter']) && $_POST['ajouter'] == "Ajouter") {
+            $countex = $pdo->prepare('SELECT COUNT(*) as a FROM enseigne WHERE id_ens = :id_ens AND id_mat = :id_mat');
+            $countex->execute(['id_ens' => $_POST['ens'], 'id_mat' => $_POST['mat']]);
+            $countResult = $countex->fetch(PDO::FETCH_ASSOC);
+
+            if ($countResult['a'] == 0) {
+                $insert = $pdo->prepare('INSERT INTO enseigne (id_mat, id_ens) VALUES (:id_mat, :id_ens)');
+                $insert->execute(['id_mat' => $_POST['mat'], 'id_ens' => $_POST['ens']]);
+            } else {
+                $messageErreur = "Couple enseignant/matière déjà existant";
+            }
+        }
+
+        // 2. SUPPRESSION (Retirer une matière à un enseignant)
+        if (isset($_GET['suppr'])) {
+            $suppr = $pdo->prepare('DELETE FROM enseigne WHERE id_mat = :id_mat AND id_ens = :id_ens');
+            // On s'assure que idEns est bien passé dans l'URL (via le JS suppr_ensmat)
+            $suppr->execute(['id_mat' => $_GET['suppr'], 'id_ens' => $_GET['idEns']]);
+        }
+
+        // 3. RECUPERATION DES DONNEES POUR LES MENUS DEROULANTS
+        $enseignants = $pdo->query('SELECT * FROM enseignant ORDER BY nom_ens')->fetchAll(PDO::FETCH_ASSOC);
+        
+        $matieres = $pdo->query('SELECT * FROM matiere, promotion, departement WHERE matiere.id_promo=promotion.id_promo AND promotion.id_dpt=departement.id_dpt ORDER BY nom_promo, nom_mat')->fetchAll(PDO::FETCH_ASSOC);
+
+        // 4. RECUPERATION DE LA LISTE DES ENSEIGNEMENTS (Tableau principal)
+        $countResult = $pdo->query('SELECT COUNT(*) FROM enseignant')->fetchColumn();
+        
+        $enseignements = $pdo->query('SELECT * FROM enseigne, enseignant, matiere, promotion WHERE enseigne.id_ens=enseignant.id_ens AND matiere.id_mat=enseigne.id_mat AND promotion.id_promo = matiere.id_promo ORDER BY nom_ens, nom_promo, nom_mat')->fetchAll(PDO::FETCH_ASSOC);
+
+        // 5. APPEL DE LA VUE
+        require_once('views/vue_gest_ensmat.php');
+    }
+}
+?>
