@@ -65,5 +65,35 @@ Class SalleController {
         array_splice($_SESSION['structSalle'], $id, 1);
         $_SESSION['rangSalle']--;
     }
+    
+    public function afficherStage1() {
+        global $pdo;
+
+        // 1. SUPPRESSION (Gérée via l'iFrame)
+        if (isset($_GET['delSalle'])) {
+            $stmt = $pdo->prepare("SELECT id_plan FROM salle WHERE id_salle = :id_salle");
+            $stmt->execute(['id_salle' => $_GET['delSalle']]);
+            $id_plan = $stmt->fetchColumn();
+
+            if ($id_plan) {
+                // La suppression du plan entraîne logiquement la suppression de la salle
+                $deleteStmt = $pdo->prepare("DELETE FROM plan WHERE id_plan = :id_plan");
+                $deleteStmt->execute(['id_plan' => $id_plan]);
+            }
+        }
+
+        // 2. RÉCUPÉRATION DES DONNÉES POUR LA VUE
+        $countbat = $pdo->query("SELECT COUNT(*) FROM salle")->fetchColumn();
+
+        $query1 = $pdo->query('SELECT * FROM salle 
+                               JOIN plan ON salle.id_plan = plan.id_plan 
+                               JOIN batiment ON salle.id_bat = batiment.id_bat 
+                               JOIN departement ON salle.id_dpt = departement.id_dpt 
+                               ORDER BY nom_bat, nom_salle');
+        $salles = $query1->fetchAll(PDO::FETCH_ASSOC);
+
+        // 3. APPEL DE LA VUE
+        require_once('views/vue_ms_stage1.php');
+    }
 }
 ?>

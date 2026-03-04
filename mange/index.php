@@ -71,9 +71,23 @@ switch($page) {
     	$ctrl->gererSalles();
     break;
 
+    case 'ms_stage1':
+    $ctrl = new SalleController();
+    $ctrl->afficherStage1();
+    break;
+
+    case 'up_stage1':
+    $ctrl = new PlacementController();
+    $ctrl->afficherStage1();
+    break;
+
+    case 'up_stage2':
+    $ctrl = new PlacementController();
+    $ctrl->afficherStage2();
+    break;
+
     case 'home':
     default:
-        // C'est ici qu'on gère la logique de "Changement de MDP obligatoire"
         $ctrl = new AuthController();
         $ctrl->afficherAccueil(); 
         break;

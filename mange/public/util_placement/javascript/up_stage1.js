@@ -106,7 +106,7 @@ function grDynamique()
 		}
 	}
 	
-	xhr.open("POST","ajaxGroupe.php",false);
+	xhr.open("POST","ajax/ajaxGroupe.php",false);
 	//Choix encodage
 	xhr.setRequestHeader('Content-Type','application/x-www-form-urlencoded');
 	// Recuperation idPromo choisis
@@ -137,7 +137,7 @@ function matDynamique()
 		}
 	}
 	
-	xhr.open("POST","ajaxMatiere.php",false);
+	xhr.open("POST","ajax/ajaxMatiere.php",false);
 	//Choix encodage
 	xhr.setRequestHeader('Content-Type','application/x-www-form-urlencoded');
 	// Recuperation idPromo choisis
@@ -181,7 +181,7 @@ function recupCombi()
 	const listSalle=document.getElementById('salle');
 
 	$.post(
-			"ajaxAddCombi.php",
+			"ajax/ajaxAddCombi.php",
 			{
 				'promo'  : listPromo.value,
 				'groupe' : listGr.value,
@@ -203,7 +203,7 @@ function supprCombi(idCombi)
 		const xhr=new XMLHttpRequest();
 
 		// Modification de la valeur dans la variable php $_SESSION[structSalle]
-		xhr.open('POST', 'ajaxSupprCombi.php', false);
+		xhr.open('POST', 'ajax/ajaxSupprCombi.php', false);
 		xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
 		xhr.send("idCombi="+idCombi);
 		
@@ -228,7 +228,7 @@ function afficheCombi(plus)
 			document.getElementById('tabRecap').innerHTML = leselect;
 		}
 	}
-	xhr.open("POST","ajaxAfficheCombi.php",false);
+	xhr.open("POST","ajax/ajaxAfficheCombi.php",false);
 	
 	//Choix encodage
 	xhr.setRequestHeader('Content-Type','application/x-www-form-urlencoded');
