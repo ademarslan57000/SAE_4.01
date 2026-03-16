@@ -24,61 +24,6 @@
     </div>
 </div>
 
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-    
-    <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
-        <div class="flex items-start justify-between mb-4">
-            <div class="w-12 h-12 bg-[#0ea5e9]/10 rounded-xl flex items-center justify-center">
-                <i class="fa-solid fa-book text-[#0ea5e9] text-lg"></i>
-            </div>
-            <span class="text-emerald-500 text-sm font-medium flex items-center gap-1">
-                <i class="fa-solid fa-arrow-trend-up text-xs"></i>
-                +3
-            </span>
-        </div>
-        <p class="text-3xl font-bold text-slate-800 mb-1">{{ stats.matieres|default(0) }}</p>
-        <p class="text-slate-500 text-sm">Matieres</p>
-    </div>
-    
-    <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
-        <div class="flex items-start justify-between mb-4">
-            <div class="w-12 h-12 bg-[#14b8a6]/10 rounded-xl flex items-center justify-center">
-                <i class="fa-solid fa-users text-[#14b8a6] text-lg"></i>
-            </div>
-            <span class="text-emerald-500 text-sm font-medium flex items-center gap-1">
-                <i class="fa-solid fa-arrow-trend-up text-xs"></i>
-                +2
-            </span>
-        </div>
-        <p class="text-3xl font-bold text-slate-800 mb-1">{{ stats.enseignants|default(0) }}</p>
-        <p class="text-slate-500 text-sm">Enseignants</p>
-    </div>
-    
-    <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
-        <div class="flex items-start justify-between mb-4">
-            <div class="w-12 h-12 bg-[#f59e0b]/10 rounded-xl flex items-center justify-center">
-                <i class="fa-solid fa-door-open text-[#f59e0b] text-lg"></i>
-            </div>
-        </div>
-        <p class="text-3xl font-bold text-slate-800 mb-1">{{ stats.salles|default(0) }}</p>
-        <p class="text-slate-500 text-sm">Salles</p>
-    </div>
-    
-    <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
-        <div class="flex items-start justify-between mb-4">
-            <div class="w-12 h-12 bg-[#22c55e]/10 rounded-xl flex items-center justify-center">
-                <i class="fa-solid fa-graduation-cap text-[#22c55e] text-lg"></i>
-            </div>
-            <span class="text-emerald-500 text-sm font-medium flex items-center gap-1">
-                <i class="fa-solid fa-arrow-trend-up text-xs"></i>
-                +1
-            </span>
-        </div>
-        <p class="text-3xl font-bold text-slate-800 mb-1">{{ stats.promotions|default(0) }}</p>
-        <p class="text-slate-500 text-sm">Promotions</p>
-    </div>
-    
-</div>
 
 <div class="mb-8">
     <h3 class="text-lg font-bold text-slate-800 mb-4">Actions rapides</h3>
@@ -98,14 +43,6 @@
             </div>
             <h4 class="font-semibold text-slate-800 mb-2 group-hover:text-[#f59e0b] transition-colors">Gerer les salles</h4>
             <p class="text-slate-500 text-sm leading-relaxed">Configurer les plans de salle et la capacite des places</p>
-        </a>
-        
-        <a href="#" class="block bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md hover:border-slate-200 transition-all group">
-            <div class="w-12 h-12 bg-[#1a202c] rounded-xl flex items-center justify-center mb-5">
-                <i class="fa-solid fa-users text-white text-lg"></i>
-            </div>
-            <h4 class="font-semibold text-slate-800 mb-2 group-hover:text-[#1a202c] transition-colors">Gerer les enseignants</h4>
-            <p class="text-slate-500 text-sm leading-relaxed">Ajouter ou modifier les comptes des enseignants</p>
         </a>
         
     </div>
@@ -130,18 +67,7 @@
                 <span class="bg-slate-100 text-slate-600 text-sm font-medium px-3 py-1 rounded-lg">{{ stats.matieres|default(24) }}</span>
             </a>
             
-            <a href="#" class="flex items-center justify-between bg-white rounded-xl p-4 border border-slate-100 shadow-sm hover:shadow-md hover:border-slate-200 transition-all">
-                <div class="flex items-center gap-4">
-                    <div class="w-10 h-10 bg-[#14b8a6]/10 rounded-lg flex items-center justify-center">
-                        <i class="fa-solid fa-users text-[#14b8a6]"></i>
-                    </div>
-                    <div>
-                        <h4 class="font-medium text-slate-800">Enseignants</h4>
-                        <p class="text-slate-500 text-xs">Comptes et informations des enseignants</p>
-                    </div>
-                </div>
-                <span class="bg-slate-100 text-slate-600 text-sm font-medium px-3 py-1 rounded-lg">{{ stats.enseignants|default(18) }}</span>
-            </a>
+
             
             <a href="#" class="flex items-center justify-between bg-white rounded-xl p-4 border border-slate-100 shadow-sm hover:shadow-md hover:border-slate-200 transition-all">
                 <div class="flex items-center gap-4">
@@ -197,17 +123,6 @@
                         <p class="text-slate-500 text-xs truncate">Salle TD-12 - Batiment B</p>
                     </div>
                     <span class="text-slate-400 text-xs whitespace-nowrap">Il y a 5h</span>
-                </div>
-                
-                <div class="flex items-center gap-4 p-4">
-                    <div class="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center">
-                        <i class="fa-solid fa-user-plus text-slate-500"></i>
-                    </div>
-                    <div class="flex-1 min-w-0">
-                        <h4 class="font-medium text-slate-800 truncate">Enseignant ajoute</h4>
-                        <p class="text-slate-500 text-xs truncate">Jean Dupont - Informatique</p>
-                    </div>
-                    <span class="text-slate-400 text-xs whitespace-nowrap">Hier</span>
                 </div>
                 
                 <div class="flex items-center gap-4 p-4">

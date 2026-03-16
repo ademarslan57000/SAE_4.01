@@ -31,13 +31,13 @@ switch ($uri) {
             ]
         ]);
         break;
-    
+
     case '/login':
         echo $twig->render('pages/login.html.twig', [
             'title' => 'Connexion'
         ]);
         break;
-    
+
     default:
         http_response_code(404);
         echo $twig->render('pages/dashboard.html.twig', [
