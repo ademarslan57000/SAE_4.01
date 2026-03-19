@@ -15,12 +15,10 @@ $dotenv->safeLoad();
 $loader = new FilesystemLoader(__DIR__ . '/../views');
 $twig = new Environment($loader);
 
-// Simple routing
-$uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$page = $_GET['page'] ?? 'dashboard';
 
-switch ($uri) {
-    case '/':
-    case '/dashboard':
+switch ($page) {
+    case 'dashboard':
         echo $twig->render('pages/dashboard.html.twig', [
             'title' => 'Tableau de bord',
             'stats' => [
@@ -32,16 +30,100 @@ switch ($uri) {
         ]);
         break;
 
-    case '/login':
+    case 'login':
         echo $twig->render('pages/login.html.twig', [
             'title' => 'Connexion'
+        ]);
+        break;
+    
+    case 'matieres':
+        try {
+    $dsn = "mysql:host=" . trim($_ENV['DB_HOST']) . ";dbname=" . trim($_ENV['DB_NAME']) . ";charset=utf8";
+    $pdo = new PDO(
+        $dsn, 
+        $_ENV['DB_USER'], 
+        $_ENV['DB_PASS'],
+        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+    );
+} catch (PDOException $e) {
+    die('Erreur de connexion à la base de données : ' . $e->getMessage());
+}
+            $stmt = $pdo->query('SELECT * FROM matiere');
+            $matieres = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        echo $twig->render('pages/matieres.html.twig', [
+            'title' => 'Matières',
+            'matieres' => $matieres
+        ]);
+        break;
+    
+    case 'departements':
+        try {
+        $dsn = "mysql:host=" . trim($_ENV['DB_HOST']) . ";dbname=" . trim($_ENV['DB_NAME']) . ";charset=utf8";
+        $pdo = new PDO(
+        $dsn, 
+        $_ENV['DB_USER'], 
+        $_ENV['DB_PASS'],
+        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+    );
+} catch (PDOException $e) {
+    die('Erreur de connexion à la base de données : ' . $e->getMessage());
+}
+            $stmt = $pdo->query('SELECT * FROM departement');
+            $departements = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        echo $twig->render('pages/departements.html.twig', [
+            'title' => 'Départements',
+            'departements' => $departements
+        ]);
+        break;
+    
+    case 'batiments':
+        try {
+        $dsn = "mysql:host=" . trim($_ENV['DB_HOST']) . ";dbname=" . trim($_ENV['DB_NAME']) . ";charset=utf8";
+        $pdo = new PDO(
+        $dsn, 
+        $_ENV['DB_USER'], 
+        $_ENV['DB_PASS'],
+        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+    );
+} catch (PDOException $e) {
+    die('Erreur de connexion à la base de données : ' . $e->getMessage());
+}
+            $stmt = $pdo->query('SELECT * FROM batiment');
+            $batiments = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        echo $twig->render('pages/batiments.html.twig', [
+            'title' => 'Bâtiments',
+            'batiments' => $batiments
+        ]);
+        break;
+    
+    case 'promotions':
+        try {
+        $dsn = "mysql:host=" . trim($_ENV['DB_HOST']) . ";dbname=" . trim($_ENV['DB_NAME']) . ";charset=utf8";
+        $pdo = new PDO(
+        $dsn, 
+        $_ENV['DB_USER'], 
+        $_ENV['DB_PASS'],
+        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+    );
+} catch (PDOException $e) {
+    die('Erreur de connexion à la base de données : ' . $e->getMessage());
+}
+            $stmt = $pdo->query('SELECT * FROM promotion');
+            $promotions = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        echo $twig->render('pages/promotions.html.twig', [
+            'title' => 'Promotions',
+            'promotions' => $promotions
         ]);
         break;
 
     default:
         http_response_code(404);
         echo $twig->render('pages/dashboard.html.twig', [
-            'title' => 'Tableau de bord'
+            'title' => 'Page introuvable'
         ]);
         break;
 }
