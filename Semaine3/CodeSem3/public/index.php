@@ -20,6 +20,13 @@ function getPDO()
 $dotenv = Dotenv::createImmutable(__DIR__ . '/..');
 $dotenv->safeLoad();
 
+require_once __DIR__ . '/../src/Core/Database.php';
+
+require_once __DIR__ . '/../src/Core/classes/Matiere.class.php';
+require_once __DIR__ . '/../src/Core/classes/Matiere.DAO.class.php';
+
+$pdo = Database::getInstance()->getConnection();
+
 $loader = new FilesystemLoader(__DIR__ . '/../views');
 $twig = new Environment($loader);
 
@@ -178,19 +185,8 @@ switch ($page) {
         exit;
 
     case 'matieres':
-        try {
-            $dsn = "mysql:host=" . trim($_ENV['DB_HOST']) . ";dbname=" . trim($_ENV['DB_NAME']) . ";charset=utf8";
-            $pdo = new PDO(
-                $dsn,
-                $_ENV['DB_USER'],
-                $_ENV['DB_PASS'],
-                [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-            );
-        } catch (PDOException $e) {
-            die('Erreur de connexion à la base de données : ' . $e->getMessage());
-        }
-        $stmt = $pdo->query('SELECT * FROM matiere');
-        $matieres = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $matiereDAO = new MatiereDAO($pdo);
+        $matieres = $matiereDAO->getAll();
 
         echo $twig->render('pages/matieres.html.twig', [
             'title' => 'Matières',
