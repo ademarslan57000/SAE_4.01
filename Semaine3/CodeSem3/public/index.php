@@ -24,8 +24,16 @@ require_once __DIR__ . '/../src/Core/Database.php';
 
 require_once __DIR__ . '/../src/Core/classes/Matiere.class.php';
 require_once __DIR__ . '/../src/Core/classes/Matiere.DAO.class.php';
+
 require_once __DIR__ . '/../src/Core/classes/Departement.class.php';
 require_once __DIR__ . '/../src/Core/classes/Departement.DAO.class.php';
+
+require_once __DIR__ . '/../src/Core/classes/Batiment.class.php';
+require_once __DIR__ . '/../src/Core/classes/Batiment.DAO.class.php';
+
+require_once __DIR__ . '/../src/Core/classes/Promotion.class.php';
+require_once __DIR__ . '/../src/Core/classes/Promotion.DAO.class.php';
+
 
 $pdo = Database::getInstance()->getConnection();
 
@@ -212,44 +220,20 @@ switch ($page) {
         break;
 
     case 'batiments':
-        try {
-            $dsn = "mysql:host=" . trim($_ENV['DB_HOST']) . ";dbname=" . trim($_ENV['DB_NAME']) . ";charset=utf8";
-            $pdo = new PDO(
-                $dsn,
-                $_ENV['DB_USER'],
-                $_ENV['DB_PASS'],
-                [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-            );
-        } catch (PDOException $e) {
-            die('Erreur de connexion à la base de données : ' . $e->getMessage());
-        }
-        $stmt = $pdo->query('SELECT * FROM batiment');
-        $batiments = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
+        $batimentDAO = new BatimentDAO($pdo);
         echo $twig->render('pages/batiments.html.twig', [
             'title' => 'Bâtiments',
-            'batiments' => $batiments
+            'batiments' => $batimentDAO->getAll()
         ]);
         break;
 
     case 'promotions':
-        try {
-            $dsn = "mysql:host=" . trim($_ENV['DB_HOST']) . ";dbname=" . trim($_ENV['DB_NAME']) . ";charset=utf8";
-            $pdo = new PDO(
-                $dsn,
-                $_ENV['DB_USER'],
-                $_ENV['DB_PASS'],
-                [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-            );
-        } catch (PDOException $e) {
-            die('Erreur de connexion à la base de données : ' . $e->getMessage());
-        }
-        $stmt = $pdo->query('SELECT * FROM promotion');
-        $promotions = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $promotionDAO = new PromotionDAO($pdo);
+        $listePromos = $promotionDAO->getAll();
 
         echo $twig->render('pages/promotions.html.twig', [
             'title' => 'Promotions',
-            'promotions' => $promotions
+            'promotions' => $listePromos
         ]);
         break;
 
