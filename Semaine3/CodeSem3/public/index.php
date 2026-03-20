@@ -24,6 +24,8 @@ require_once __DIR__ . '/../src/Core/Database.php';
 
 require_once __DIR__ . '/../src/Core/classes/Matiere.class.php';
 require_once __DIR__ . '/../src/Core/classes/Matiere.DAO.class.php';
+require_once __DIR__ . '/../src/Core/classes/Departement.class.php';
+require_once __DIR__ . '/../src/Core/classes/Departement.DAO.class.php';
 
 $pdo = Database::getInstance()->getConnection();
 
@@ -33,7 +35,6 @@ $twig = new Environment($loader);
 $page = $_GET['page'] ?? 'dashboard';
 $baseUrl = $_SERVER['PHP_SELF'];
 
-// user info from session
 $user = null;
 if (!empty($_SESSION['prof_id'])) {
     try {
@@ -186,32 +187,27 @@ switch ($page) {
 
     case 'matieres':
         $matiereDAO = new MatiereDAO($pdo);
-        $matieres = $matiereDAO->getAll();
 
+        //Bouton de suppression de matière
+        if (isset($_GET['action']) && $_GET['action'] === 'supprimer' && isset($_GET['id'])) {
+            $id = (int) $_GET['id'];
+            $matiereDAO->delete($id);
+            header('Location: index.php?page=matieres');
+            exit;
+        }
+
+        //Affichage des matières
         echo $twig->render('pages/matieres.html.twig', [
             'title' => 'Matières',
-            'matieres' => $matieres
+            'matieres' => $matiereDAO->getAll()
         ]);
         break;
 
     case 'departements':
-        try {
-            $dsn = "mysql:host=" . trim($_ENV['DB_HOST']) . ";dbname=" . trim($_ENV['DB_NAME']) . ";charset=utf8";
-            $pdo = new PDO(
-                $dsn,
-                $_ENV['DB_USER'],
-                $_ENV['DB_PASS'],
-                [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-            );
-        } catch (PDOException $e) {
-            die('Erreur de connexion à la base de données : ' . $e->getMessage());
-        }
-        $stmt = $pdo->query('SELECT * FROM departement');
-        $departements = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
+        $departementDAO = new DepartementDAO($pdo);
         echo $twig->render('pages/departements.html.twig', [
             'title' => 'Départements',
-            'departements' => $departements
+            'departements' => $departementDAO->getAll()
         ]);
         break;
 

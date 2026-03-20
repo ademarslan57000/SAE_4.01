@@ -8,7 +8,6 @@ class PromotionDAO
     {
         $this->pdo = $pdo;
     }
-
     public function create(Promotion $promo)
     {
         $query = "INSERT INTO promotion (nom_promo, annee, id_dpt) 

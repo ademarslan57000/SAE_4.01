@@ -46,10 +46,10 @@
                     </td>
                     <td class="px-6 py-4">
                         <div class="flex items-center justify-end gap-2">
-                            <a href="index.php?page=modifier_matiere&id={{ mat.id_mat }}" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-[#0ea5e9] text-slate-500 hover:text-white flex items-center justify-center transition-all" title="Modifier">
+                            <a href="index.php?page=matieres&action=modifier&id={{ mat.id_mat }}" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-[#0ea5e9] text-slate-500 hover:text-white flex items-center justify-center transition-all" title="Modifier">
                                 <i class="fa-solid fa-pen text-sm"></i>
                             </a>
-                            <a href="index.php?page=supprimer_matiere&id={{ mat.id_mat }}" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-red-500 text-slate-500 hover:text-white flex items-center justify-center transition-all" title="Supprimer" onclick="return confirm('Supprimer cette matière ?');">
+                            <a href="index.php?page=matieres&action=supprimer&id={{ mat.id_mat }}" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-red-500 text-slate-500 hover:text-white flex items-center justify-center transition-all" title="Supprimer" onclick="return confirm('Supprimer cette matière ?');">
                                 <i class="fa-solid fa-trash text-sm"></i>
                             </a>
                         </div>

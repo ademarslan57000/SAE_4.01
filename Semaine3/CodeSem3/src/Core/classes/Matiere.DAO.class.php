@@ -53,4 +53,16 @@ class MatiereDAO
 
         return $stmt->execute(['id_mat' => $id_mat]);
     }
+
+    public function update(Matiere $matiere): bool
+    {
+        $sql = "UPDATE matiere SET nom_mat = :nom_mat, id_promo = :id_promo WHERE id_mat = :id_mat";
+        $stmt = $this->pdo->prepare($sql);
+
+        return $stmt->execute([
+            'nom_mat' => $matiere->getNomMat(),
+            'id_promo' => $matiere->getIdPromo(),
+            'id_mat' => $matiere->getIdMat()
+        ]);
+    }
 }
