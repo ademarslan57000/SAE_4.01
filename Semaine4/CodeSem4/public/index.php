@@ -125,7 +125,7 @@ switch ($page) {
         break;
 
     case 'register':
-        $error = null;
+        $errors = []; // On utilise désormais un tableau pour cibler les erreurs
         $success = null;
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -136,40 +136,54 @@ switch ($page) {
             $passwordConfirm = trim($_POST['password_confirm'] ?? '');
 
             if (!$nom || !$prenom || !$login || !$password || !$passwordConfirm) {
-                $error = 'Tous les champs sont obligatoires.';
-            } elseif ($password !== $passwordConfirm) {
-                $error = 'Les mots de passe ne correspondent pas.';
+                $errors['general'] = 'Tous les champs sont obligatoires.';
             } else {
-                try {
-                    $stmt = $pdo->prepare('SELECT count(*) FROM enseignant WHERE login = :login');
-                    $stmt->execute(['login' => $login]);
-                    if ($stmt->fetchColumn() > 0) {
-                        $error = 'Cet identifiant existe déjà.';
-                    } else {
-                        $nextIdStmt = $pdo->query('SELECT COALESCE(MAX(id_ens), 0) + 1 AS next_id FROM enseignant');
-                        $nextId = (int) $nextIdStmt->fetchColumn();
-                        $hash = password_hash($password, PASSWORD_DEFAULT);
+                // 1. Vérification de la longueur du mot de passe
+                if (strlen($password) < 6) {
+                    $errors['password'] = 'Le mot de passe doit faire au moins 6 caractères.';
+                }
 
-                        $stmt = $pdo->prepare('INSERT INTO enseignant (id_ens, nom_ens, prenom_ens, login, pass, admin) VALUES (:id_ens, :nom, :prenom, :login, :password, 0)');
-                        $stmt->execute([
-                            'id_ens' => $nextId,
-                            'nom' => $nom,
-                            'prenom' => $prenom,
-                            'login' => $login,
-                            'password' => $hash,
-                        ]);
+                // 2. Vérification de la correspondance des mots de passe
+                if ($password !== $passwordConfirm) {
+                    $errors['password_confirm'] = 'Les mots de passe ne correspondent pas.';
+                }
 
-                        header('Location: index.php?page=login&success=1');
-                        exit;
+                // 3. Si les mots de passe sont OK, on vérifie la BDD pour l'identifiant
+                if (empty($errors)) {
+                    try {
+                        $stmt = $pdo->prepare('SELECT count(*) FROM enseignant WHERE login = :login');
+                        $stmt->execute(['login' => $login]);
+
+                        if ($stmt->fetchColumn() > 0) {
+                            $errors['login'] = 'Cet identifiant est déjà utilisé.';
+                        } else {
+                            $nextIdStmt = $pdo->query('SELECT COALESCE(MAX(id_ens), 0) + 1 AS next_id FROM enseignant');
+                            $nextId = (int) $nextIdStmt->fetchColumn();
+                            $hash = password_hash($password, PASSWORD_DEFAULT);
+
+                            $stmt = $pdo->prepare('INSERT INTO enseignant (id_ens, nom_ens, prenom_ens, login, pass, admin) VALUES (:id_ens, :nom, :prenom, :login, :password, 0)');
+                            $stmt->execute([
+                                'id_ens' => $nextId,
+                                'nom' => $nom,
+                                'prenom' => $prenom,
+                                'login' => $login,
+                                'password' => $hash,
+                            ]);
+
+                            header('Location: index.php?page=login&success=1');
+                            exit;
+                        }
+                    } catch (PDOException $e) {
+                        $errors['general'] = 'Erreur de création de compte : ' . $e->getMessage();
                     }
-                } catch (PDOException $e) {
-                    $error = 'Erreur de création de compte : ' . $e->getMessage();
                 }
             }
         }
+
+        // On envoie le tableau 'errors' à la vue
         echo $twig->render('pages/register.html.twig', [
             'title' => 'Création de compte',
-            'error' => $error,
+            'errors' => $errors,
             'nom' => $nom ?? '',
             'prenom' => $prenom ?? '',
             'login' => $login ?? '',
@@ -199,8 +213,12 @@ switch ($page) {
         $departementDAO = new DepartementDAO($pdo);
 
         $erreur = null;
-        if (isset($_GET['erreur']) && $_GET['erreur'] === 'doublon') {
-            $erreur = "Ce département existe déjà !";
+        if (isset($_GET['erreur'])) {
+            if ($_GET['erreur'] === 'doublon') {
+                $erreur = "Cette promotion existe déjà pour cette année !";
+            } elseif ($_GET['erreur'] === 'trop_long') {
+                $erreur = "Le nom ne doit pas dépasser 30 caractères !";
+            }
         }
 
         // --- ACTION : AJOUTER ---
@@ -208,6 +226,10 @@ switch ($page) {
             $nom_dpt = trim($_POST['nom_dpt'] ?? '');
 
             if (!empty($nom_dpt)) {
+                if (mb_strlen($nom_dpt) > 30) {
+                    header('Location: index.php?page=departements&erreur=trop_long');
+                    exit;
+                }
                 $stmtCheck = $pdo->prepare("SELECT COUNT(*) FROM departement WHERE nom_dpt = :nom");
                 $stmtCheck->execute(['nom' => $nom_dpt]);
                 $existe = $stmtCheck->fetchColumn();
@@ -255,8 +277,12 @@ switch ($page) {
         $batimentDAO = new BatimentDAO($pdo);
 
         $erreur = null;
-        if (isset($_GET['erreur']) && $_GET['erreur'] === 'doublon') {
-            $erreur = "Ce bâtiment existe déjà !";
+        if (isset($_GET['erreur'])) {
+            if ($_GET['erreur'] === 'doublon') {
+                $erreur = "Cette promotion existe déjà pour cette année !";
+            } elseif ($_GET['erreur'] === 'trop_long') {
+                $erreur = "Le nom ne doit pas dépasser 30 caractères ou l'adresse ne doit pas dépasser 100 caractères!";
+            }
         }
 
 
@@ -266,6 +292,10 @@ switch ($page) {
             $ad_bat = trim($_POST['ad_bat'] ?? 'Adresse non spécifiée');
 
             if (!empty($nom_bat)) {
+                if (mb_strlen($nom_bat) > 30 || mb_strlen($ad_bat) > 100) {
+                    header('Location: index.php?page=batiments&erreur=trop_long');
+                    exit;
+                }
                 $stmtCheck = $pdo->prepare("SELECT COUNT(*) FROM batiment WHERE nom_bat = :nom AND ad_bat = :ad");
                 $stmtCheck->execute(['nom' => $nom_bat, 'ad' => $ad_bat]);
                 $existe = $stmtCheck->fetchColumn();
@@ -288,6 +318,10 @@ switch ($page) {
             $ad_bat = trim($_POST['ad_bat'] ?? '');
 
             if ($nom_bat && $ad_bat) {
+                if (mb_strlen($nom_bat) > 30 || mb_strlen($ad_bat) > 100) {
+                    header('Location: index.php?page=batiments&erreur=trop_long');
+                    exit;
+                }
                 $batimentUpdate = new Batiment((int) $_GET['id'], $nom_bat, $ad_bat);
                 $batimentDAO->update($batimentUpdate);
             }
@@ -315,8 +349,14 @@ switch ($page) {
         $promotionDAO = new PromotionDAO($pdo);
 
         $erreur = null;
-        if (isset($_GET['erreur']) && $_GET['erreur'] === 'doublon') {
-            $erreur = "Cette promotion existe déjà pour cette année !";
+        if (isset($_GET['erreur'])) {
+            if ($_GET['erreur'] === 'doublon') {
+                $erreur = "Cette promotion existe déjà pour cette année !";
+            } elseif ($_GET['erreur'] === 'annee_invalide') {
+                $erreur = "L'année doit être strictement supérieure à 2020 !";
+            } elseif ($_GET['erreur'] === 'trop_long') {
+                $erreur = "Le nom ne doit pas dépasser 30 caractères !";
+            }
         }
 
         // --- ACTION : AJOUTER ---
@@ -326,6 +366,14 @@ switch ($page) {
             $id_dpt = 1;
 
             if (!empty($nom_promo)) {
+                if (mb_strlen($nom_promo) > 30) {
+                    header('Location: index.php?page=promotions&erreur=trop_long');
+                    exit;
+                }
+                if ($annee <= 2020 || $annee > 2100) {
+                    header('Location: index.php?page=promotions&erreur=annee_invalide');
+                    exit;
+                }
                 $stmtCheck = $pdo->prepare("SELECT COUNT(*) FROM promotion WHERE nom_promo = :nom AND annee = :annee");
                 $stmtCheck->execute(['nom' => $nom_promo, 'annee' => $annee]);
 
@@ -346,7 +394,15 @@ switch ($page) {
             $nom_promo = trim($_POST['nom_promo'] ?? '');
             $annee = (int) ($_POST['annee'] ?? 0);
 
-            if (!empty($nom_promo) && $annee > 0) {
+            if (!empty($nom_promo)) {
+                if (mb_strlen($nom_promo) > 30) {
+                    header('Location: index.php?page=promotions&erreur=trop_long');
+                    exit;
+                }
+                if ($annee <= 2020 || $annee > 2100) {
+                    header('Location: index.php?page=promotions&erreur=annee_invalide');
+                    exit;
+                }
                 $existing = $promotionDAO->getById((int) $_GET['id']);
                 if ($existing) {
                     $promoUpdate = new Promotion((int) $_GET['id'], $nom_promo, $annee, $existing->getIdDpt());
@@ -606,6 +662,7 @@ switch ($page) {
             $x = $siege['coord_x'] + 1; // Ajuster pour 1-indexé
             $y = $siege['coord_y'] + 1; // Ajuster pour 1-indexé
             $grid[$y][$x]['etudiant'] = "🦽 " . $etu['prenom_etudiant'] . " " . $etu['nom_etudiant'];
+            $grid[$y][$x]['est_pmr'] = true;
         }
 
         // Placer les étudiants normaux sur les places normales restantes
@@ -615,6 +672,7 @@ switch ($page) {
             $x = $siege['coord_x'] + 1; // Ajuster pour 1-indexé
             $y = $siege['coord_y'] + 1; // Ajuster pour 1-indexé
             $grid[$y][$x]['etudiant'] = $etu['prenom_etudiant'] . " " . $etu['nom_etudiant'];
+            $grid[$y][$x]['est_pmr'] = false;
         }
 
         // Si on a des étudiants normaux en plus, les placer sur des places PMR avec avertissement

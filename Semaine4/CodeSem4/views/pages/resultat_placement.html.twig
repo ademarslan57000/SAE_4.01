@@ -80,7 +80,7 @@
                 <tr>
                     {% for x in 1..maxX %}
                         {# ZONE DE DÉPÔT (DROP ZONE) #}
-                        <td class="drop-zone bg-white border-2 border-slate-200 rounded-xl p-2 text-center h-24 w-40 shadow-sm relative transition-all" data-y="{{ y }}" data-x="{{ x }}">
+                        <td class="drop-zone bg-white border-2 border-slate-200 rounded-xl p-2 text-center h-24 w-40 shadow-sm relative transition-all" data-y="{{ y }}" data-x="{{ x }}" data-type="{{ grid[y][x].type|default('none') }}">
                             
                             <span class="absolute top-1 left-2 text-[10px] font-bold text-slate-400">
                                 R{{ y }} - P{{ x }}
@@ -90,7 +90,7 @@
                                 {% if grid[y][x] is defined %}
                                     {% if grid[y][x].etudiant %}
                                         {# CARTE ÉTUDIANT DRAGGABLE #}
-                                        <div class="student-card cursor-grab active:cursor-grabbing font-bold text-slate-700 text-xs sm:text-sm p-2 bg-white border border-slate-200 rounded shadow-sm w-full hover:border-[#0ea5e9] hover:shadow-md transition-all flex items-center justify-center gap-2" draggable="true">
+                                        <div class="student-card cursor-grab active:cursor-grabbing font-bold text-slate-700 text-xs sm:text-sm p-2 bg-white border border-slate-200 rounded shadow-sm w-full hover:border-[#0ea5e9] hover:shadow-md transition-all flex items-center justify-center gap-2" draggable="true" data-pmr="{{ grid[y][x].est_pmr ? 1 : 0 }}">
                                             <i class="fa-solid fa-grip-vertical text-slate-300 drag-handle"></i>
                                             <span class="truncate">{{ grid[y][x].etudiant }}</span>
                                         </div>
@@ -177,7 +177,44 @@ document.addEventListener('DOMContentLoaded', () => {
     // Initialiser les événements sur les cartes existantes
     document.querySelectorAll('.student-card').forEach(bindCardEvents);
 
-    // 2. Gérer les zones où on peut lâcher les cartes (les cases <td>)
+function normalizeType(type) {
+            if (!type) return 'none';
+            if (type === '0' || type === 'vide') return 'vide';
+            if (type === '1' || type === 'normal') return 'normal';
+            if (type === '2' || type === 'prof') return 'prof';
+            if (type === '3' || type === 'pmr') return 'pmr';
+            return 'none';
+        }
+
+        function getEmptySlotText(type) {
+            const t = normalizeType(type);
+            if (t === 'vide') return 'Place vide';
+            if (t === 'prof') return 'Bureau prof';
+            if (t === 'pmr') return 'PMR libre';
+            if (t === 'normal') return 'Place libre';
+            return 'Non configuré';
+        }
+
+        function getEmptySlotClass(type) {
+            const t = normalizeType(type);
+            if (t === 'vide') return 'empty-slot text-slate-400 text-xs font-medium bg-gray-100 border-2 border-gray-300 rounded px-2 py-1';
+            if (t === 'prof') return 'empty-slot text-blue-600 text-xs font-medium bg-blue-50 border-2 border-blue-300 rounded px-2 py-1';
+            if (t === 'pmr') return 'empty-slot text-orange-600 text-xs font-medium bg-orange-50 border-2 border-orange-300 rounded px-2 py-1';
+            if (t === 'normal') return 'empty-slot text-green-600 text-xs font-medium bg-green-50 border-2 border-green-300 rounded px-2 py-1';
+            return 'empty-slot text-slate-300 text-xs italic';
+        }
+
+        function renderEmptySlot(zone) {
+            const content = zone.querySelector('.content-area');
+            content.innerHTML = '';
+            const type = normalizeType(zone.dataset.type);
+            const slot = document.createElement('div');
+            slot.className = getEmptySlotClass(type);
+            slot.innerHTML = `<i class="fa-solid ${type === 'vide' ? 'fa-ban' : type === 'prof' ? 'fa-chalkboard-teacher' : type === 'pmr' ? 'fa-wheelchair' : 'fa-circle-question'} mr-1"></i>${getEmptySlotText(type)}`;
+            content.appendChild(slot);
+        }
+
+        // 2. Gérer les zones où on peut lâcher les cartes (les cases <td>)
     document.querySelectorAll('.drop-zone').forEach(zone => {
         
         // Autoriser le dépôt
@@ -201,30 +238,40 @@ document.addEventListener('DOMContentLoaded', () => {
             const targetZone = this;
             if (targetZone === sourceZone) return; // Si on lâche au même endroit, on ne fait rien
 
+            const targetType = normalizeType(targetZone.dataset.type || 'none');
+            const sourceType = normalizeType(sourceZone.dataset.type || 'none');
+            const isPMRStudent = draggedCard.dataset.pmr === '1';
+
+            if (targetType === 'vide' || targetType === 'prof' || targetType === 'none') {
+                alert('Placement impossible : cette case n\'est pas utilisable pour un étudiant.');
+                return;
+            }
+
+            if (targetType === 'pmr' && !isPMRStudent) {
+                const proceed = confirm('Attention : vous placez un étudiant non PMR sur une place PMR. Continuer ?');
+                if (!proceed) return;
+            }
+
             const targetContentArea = targetZone.querySelector('.content-area');
             const sourceContentArea = sourceZone.querySelector('.content-area');
 
             const targetCard = targetContentArea.querySelector('.student-card');
-            const targetEmpty = targetContentArea.querySelector('.empty-slot');
 
-            // SCÉNARIO A : La place cible est déjà occupée (ÉCHANGE)
             if (targetCard) {
+                // Échange les deux étudiants
                 sourceContentArea.appendChild(targetCard);
                 targetContentArea.appendChild(draggedCard);
-            } 
-            // SCÉNARIO B : La place cible est vide (DÉPLACEMENT)
-            else {
-                if (targetEmpty) targetEmpty.remove(); // On supprime le texte "Place vide"
-                targetContentArea.appendChild(draggedCard); // On met la carte
+            } else {
+                // Déplacement simple
+                targetContentArea.innerHTML = '';
+                targetContentArea.appendChild(draggedCard);
 
-                // On recrée un texte "Place vide" dans l'ancienne place
-                if (!sourceContentArea.querySelector('.empty-slot')) {
-                    const newEmpty = document.createElement('div');
-                    newEmpty.className = 'empty-slot text-slate-300 text-xs italic';
-                    newEmpty.textContent = 'Place vide';
-                    sourceContentArea.appendChild(newEmpty);
-                }
+                // Recrée le label de la place source selon son type
+                sourceContentArea.innerHTML = '';
+                renderEmptySlot(sourceZone);
             }
+
+            // Si la cible était vide au départ, on n'ajoute pas label ici car la carte prend déjà la place.
         });
     });
 });

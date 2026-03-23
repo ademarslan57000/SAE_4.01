@@ -12,8 +12,8 @@
         <h2 class="text-3xl font-bold text-slate-800 mb-4">Créer un compte professeur</h2>
         <p class="text-slate-500 mb-8">Remplissez le formulaire pour créer un accès.</p>
 
-        {% if error %}
-            <div class="p-3 rounded-lg bg-red-100 border border-red-200 text-red-700 mb-4">{{ error }}</div>
+        {% if errors.general is defined %}
+            <div class="p-3 rounded-lg bg-red-100 border border-red-200 text-red-700 mb-4">{{ errors.general }}</div>
         {% endif %}
 
         <form action="{{ base_url }}?page=register" method="POST" class="space-y-5">
@@ -25,24 +25,39 @@
                 <label class="block mb-1 text-sm font-medium text-slate-700">Prénom</label>
                 <input type="text" name="prenom" value="{{ prenom|default('') }}" class="w-full p-3 border border-slate-200 rounded-xl" required>
             </div>
+            
             <div>
                 <label class="block mb-1 text-sm font-medium text-slate-700">Identifiant</label>
-                <input type="text" name="login" value="{{ login|default('') }}" class="w-full p-3 border border-slate-200 rounded-xl" required>
+                <input type="text" name="login" value="{{ login|default('') }}" class="w-full p-3 border rounded-xl {% if errors.login is defined %}border-red-500 bg-red-50{% else %}border-slate-200{% endif %}" required>
+                {% if errors.login is defined %}
+                    <p class="text-sm text-red-500 mt-1"><i class="fas fa-exclamation-circle"></i> {{ errors.login }}</p>
+                {% endif %}
             </div>
+            
             <div>
                 <label class="block mb-1 text-sm font-medium text-slate-700">Mot de passe</label>
-                <input type="password" name="password" class="w-full p-3 border border-slate-200 rounded-xl" required>
+                <input type="password" name="password" id="password" minlength="6" class="w-full p-3 border rounded-xl {% if errors.password is defined %}border-red-500 bg-red-50{% else %}border-slate-200{% endif %}" required>
+                {% if errors.password is defined %}
+                    <p class="text-sm text-red-500 mt-1"><i class="fas fa-exclamation-circle"></i> {{ errors.password }}</p>
+                {% endif %}
+                
                 <div class="mt-2">
-                    <div class="progress" style="height: 5px;">
-                    <div id="password-strength-bar" class="progress-bar" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
-                </div>
-                <small id="password-strength-text" class="form-text text-muted">Force du mot de passe : Aucune</small>
+                    <div class="w-full bg-slate-200 rounded-full h-1.5 mb-1">
+                        <div id="password-strength-bar" class="h-1.5 rounded-full transition-all duration-300" style="width: 0%;"></div>
+                    </div>
+                    <small id="password-strength-text" class="text-xs text-slate-500 font-medium">Force du mot de passe : Très faible</small>
                 </div>
             </div>
+
             <div>
                 <label class="block mb-1 text-sm font-medium text-slate-700">Confirmer mot de passe</label>
-                <input type="password" name="password_confirm" class="w-full p-3 border border-slate-200 rounded-xl" required>
+                <input type="password" name="password_confirm" id="password_confirm" minlength="6" class="w-full p-3 border rounded-xl {% if errors.password_confirm is defined %}border-red-500 bg-red-50{% else %}border-slate-200{% endif %}" required>
+                {% if errors.password_confirm is defined %}
+                    <p class="text-sm text-red-500 mt-1"><i class="fas fa-exclamation-circle"></i> {{ errors.password_confirm }}</p>
+                {% endif %}
+                <p id="client-error-match" class="text-sm text-red-500 mt-1 hidden"><i class="fas fa-exclamation-circle"></i> Les mots de passe ne correspondent pas.</p>
             </div>
+            
             <button class="w-full py-3 rounded-xl bg-[#0ea5e9] text-white font-semibold hover:bg-[#0284c7] transition">Créer le compte</button>
         </form>
 
@@ -50,5 +65,80 @@
             <a href="index.php?page=login" class="text-[#0ea5e9] hover:text-[#0284c7]">Déjà un compte ? Connexion</a>
         </div>
     </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const passwordInput = document.getElementById('password');
+    const confirmInput = document.getElementById('password_confirm');
+    const matchError = document.getElementById('client-error-match');
+    const strengthBar = document.getElementById('password-strength-bar');
+    const strengthText = document.getElementById('password-strength-text');
+
+    // Vérification de la force du mot de passe
+    if (passwordInput) {
+        passwordInput.addEventListener('input', function() {
+            const val = passwordInput.value;
+            let result = 0;
+
+            // Critères de force
+            if (val.length > 5) result += 1; // Longueur minimale
+            if (val.length > 8) result += 1; // Bonne longueur
+            if (/[a-z]/.test(val) && /[A-Z]/.test(val)) result += 1; // Majuscules et minuscules
+            if (/\d/.test(val)) result += 1; // Chiffres
+            if (/[^a-zA-Z0-9]/.test(val)) result += 1; // Caractères spéciaux
+
+            // Mise à jour de l'interface avec les classes Tailwind
+            const baseClass = 'h-1.5 rounded-full transition-all duration-300 ';
+            
+            switch (result) {
+                case 0:
+                    strengthBar.style.width = '0%';
+                    strengthBar.className = baseClass + 'bg-transparent';
+                    strengthText.textContent = 'Force du mot de passe : Très faible';
+                    strengthText.className = 'text-xs font-medium text-slate-500';
+                    break;
+                case 1:
+                case 2:
+                    strengthBar.style.width = '33%';
+                    strengthBar.className = baseClass + 'bg-red-500';
+                    strengthText.textContent = 'Force du mot de passe : Faible';
+                    strengthText.className = 'text-xs font-medium text-red-500';
+                    break;
+                case 3:
+                case 4:
+                    strengthBar.style.width = '66%';
+                    strengthBar.className = baseClass + 'bg-amber-500';
+                    strengthText.textContent = 'Force du mot de passe : Moyen';
+                    strengthText.className = 'text-xs font-medium text-amber-500';
+                    break;
+                case 5:
+                    strengthBar.style.width = '100%';
+                    strengthBar.className = baseClass + 'bg-green-500';
+                    strengthText.textContent = 'Force du mot de passe : Fort';
+                    strengthText.className = 'text-xs font-medium text-green-500';
+                    break;
+            }
+        });
+    }
+
+    // Vérification en temps réel de la correspondance des mots de passe
+    function checkPasswordsMatch() {
+        if (confirmInput.value !== '' && confirmInput.value !== passwordInput.value) {
+            matchError.classList.remove('hidden');
+            confirmInput.classList.add('border-red-500', 'bg-red-50');
+            confirmInput.classList.remove('border-slate-200');
+        } else {
+            matchError.classList.add('hidden');
+            confirmInput.classList.remove('border-red-500', 'bg-red-50');
+            confirmInput.classList.add('border-slate-200');
+        }
+    }
+
+    if (confirmInput && passwordInput) {
+        passwordInput.addEventListener('input', checkPasswordsMatch);
+        confirmInput.addEventListener('input', checkPasswordsMatch);
+    }
+});
+</script>
 </body>
 </html>
