@@ -1,0 +1,96 @@
+{% extends 'layout/base.html.twig' %}
+
+{% block title %}{{ title }} - Placement IUT de Metz{% endblock %}
+
+{% block header_title %}{{ title }}{% endblock %}
+
+{% block content %}
+
+<div class="relative bg-gradient-to-r from-[#1a202c] via-[#1e3a5f] to-[#1a202c] rounded-2xl p-8 mb-8 overflow-hidden">
+    <div class="absolute top-0 right-0 w-64 h-64 rounded-full border border-white/10 -translate-y-1/2 translate-x-1/4"></div>
+    <div class="absolute bottom-0 right-1/4 w-48 h-48 rounded-full border border-white/10 translate-y-1/2"></div>
+    <div class="absolute top-1/2 right-10 w-32 h-32 rounded-full border border-white/10"></div>
+    
+    <div class="relative z-10 max-w-xl">
+        <h1 class="text-2xl font-bold text-white mb-3">Bienvenue sur Placement</h1>
+        <p class="text-slate-400 mb-6 leading-relaxed">
+            Gerez vos examens, salles et enseignants depuis un seul tableau de bord. Lancez un placement en quelques clics.
+        </p>
+        <a href="#" class="inline-flex items-center gap-2 bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-medium px-5 py-3 rounded-xl transition-colors">
+            <i class="fa-solid fa-border-all"></i>
+            Nouveau placement
+            <i class="fa-solid fa-arrow-right text-sm"></i>
+        </a>
+    </div>
+</div>
+
+
+<div class="mb-8">
+    <h3 class="text-lg font-bold text-slate-800 mb-4">Actions rapides</h3>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        
+        <a href="#" class="block bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md hover:border-slate-200 transition-all group">
+            <div class="w-12 h-12 bg-[#0ea5e9] rounded-xl flex items-center justify-center mb-5">
+                <i class="fa-solid fa-border-all text-white text-lg"></i>
+            </div>
+            <h4 class="font-semibold text-slate-800 mb-2 group-hover:text-[#0ea5e9] transition-colors">Lancer un placement</h4>
+            <p class="text-slate-500 text-sm leading-relaxed">Creer un placement aleatoire pour un controle ou un examen</p>
+        </a>
+        
+        <a href="#" class="block bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md hover:border-slate-200 transition-all group">
+            <div class="w-12 h-12 bg-[#0ea5e9] rounded-xl flex items-center justify-center mb-5">
+                <i class="fa-solid fa-door-open text-white text-lg"></i>
+            </div>
+            <h4 class="font-semibold text-slate-800 mb-2 group-hover:text-[#0ea5e9] transition-colors">Gerer les salles</h4>
+            <p class="text-slate-500 text-sm leading-relaxed">Configurer les plans de salle et la capacite des places</p>
+        </a>
+        
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+    <div>
+        <h3 class="text-lg font-bold text-slate-800 mb-4">Activite recente</h3>
+        <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+            <div class="divide-y divide-slate-100">
+                
+                <div class="flex items-center gap-4 p-4">
+                    <div class="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center">
+                        <i class="fa-solid fa-border-all text-slate-500"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h4 class="font-medium text-slate-800 truncate">Placement cree</h4>
+                        <p class="text-slate-500 text-xs truncate">Mathematiques - L2 Info - Amphi A</p>
+                    </div>
+                    <span class="text-slate-400 text-xs whitespace-nowrap">Il y a 2h</span>
+                </div>
+                
+                <div class="flex items-center gap-4 p-4">
+                    <div class="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center">
+                        <i class="fa-solid fa-door-open text-slate-500"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h4 class="font-medium text-slate-800 truncate">Salle ajoutee</h4>
+                        <p class="text-slate-500 text-xs truncate">Salle TD-12 - Batiment B</p>
+                    </div>
+                    <span class="text-slate-400 text-xs whitespace-nowrap">Il y a 5h</span>
+                </div>
+                
+                <div class="flex items-center gap-4 p-4">
+                    <div class="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center">
+                        <i class="fa-solid fa-graduation-cap text-slate-500"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h4 class="font-medium text-slate-800 truncate">Promotion mise a jour</h4>
+                        <p class="text-slate-500 text-xs truncate">L3 Informatique - 45 etudiants</p>
+                    </div>
+                    <span class="text-slate-400 text-xs whitespace-nowrap">Il y a 2j</span>
+                </div>
+                
+            </div>
+        </div>
+    </div>
+    
+</div>
+
+{% endblock %}

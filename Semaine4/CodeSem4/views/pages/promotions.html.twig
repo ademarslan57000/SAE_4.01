@@ -1,0 +1,71 @@
+{% extends 'layout/base.html.twig' %}
+
+{% block title %}Promotions - Placement IUT de Metz{% endblock %}
+
+{% block header_title %}Gestion des promotions{% endblock %}
+
+{% block content %}
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
+    <div>
+        <p class="text-slate-500">Gérez les promotions, groupes et années universitaires.</p>
+    </div>
+    
+    <div class="flex flex-wrap items-center gap-3">
+        <a href="index.php?page=importer_promo" class="inline-flex items-center justify-center gap-2 bg-white border border-slate-200 hover:border-slate-300 text-slate-700 font-medium px-4 py-2.5 rounded-xl transition-all">
+            <i class="fa-solid fa-file-import"></i> Importer
+        </a>
+        <a href="index.php?page=creer_promo" class="inline-flex items-center justify-center gap-2 bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-medium px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-[#0ea5e9]/25 hover:shadow-[#0ea5e9]/40">
+            <i class="fa-solid fa-plus"></i> Créer promotion
+        </a>
+    </div>
+</div>
+
+<div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-50/50 border-b border-slate-100">
+                    <th class="px-6 py-4 text-sm font-semibold text-slate-600">Promotion</th>
+                    <th class="px-6 py-4 text-sm font-semibold text-slate-600">Annee</th>
+                    <th class="px-6 py-4 text-sm font-semibold text-slate-600 text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                
+                {% for promo in promotions %}
+                <tr class="hover:bg-slate-50 transition-colors group">
+                    <td class="px-6 py-4 font-bold text-slate-800">
+                        {{ promo.nom_promo }}
+                    </td>
+                    <td class="px-6 py-4 text-slate-500 font-medium">
+                        {{ promo.annee }}
+                    </td>
+                    <td class="px-6 py-4">
+                        <div class="flex items-center justify-end gap-2">
+                            <a href="index.php?page=voir_groupes&id={{ promo.id_promo }}" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-indigo-500 text-slate-500 hover:text-white flex items-center justify-center transition-all" title="Groupes">
+                                <i class="fa-solid fa-users text-xs"></i>
+                            </a>
+                            <div class="w-px h-6 bg-slate-200 mx-1"></div>
+                            <a href="index.php?page=modifier_promo&id={{ promo.id_promo }}" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-[#0ea5e9] text-slate-500 hover:text-white flex items-center justify-center transition-all">
+                                <i class="fa-solid fa-pen text-sm"></i>
+                            </a>
+                            <a href="index.php?page=supprimer_promo&id={{ promo.id_promo }}" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-red-500 text-slate-500 hover:text-white flex items-center justify-center transition-all" onclick="return confirm('Supprimer cette promotion ?')">
+                                <i class="fa-solid fa-trash text-sm"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" class="px-6 py-12 text-center text-slate-400">
+                        <i class="fa-solid fa-graduation-cap text-4xl mb-3 block opacity-20"></i>
+                        Aucune promotion trouvée.
+                    </td>
+                </tr>
+                {% endfor %}
+
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

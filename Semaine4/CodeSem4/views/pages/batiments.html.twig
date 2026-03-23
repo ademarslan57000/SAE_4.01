@@ -1,0 +1,118 @@
+{% extends 'layout/base.html.twig' %}
+
+{% block title %}Bâtiments - Placement IUT de Metz{% endblock %}
+{% block header_title %}Gestion des Bâtiments{% endblock %}
+
+{% block content %}
+<div class="bg-white border border-slate-100 rounded-2xl shadow-sm p-6 mb-8">
+    <h2 class="text-lg font-semibold text-slate-800 mb-4"><i class="fa-solid fa-building mr-2 text-[#0ea5e9]"></i> Ajouter un bâtiment</h2>
+    <form method="POST" action="index.php?page=batiments&action=ajouter" class="flex flex-col md:flex-row gap-4 items-end">
+        <div class="flex-1 w-full">
+            <label for="new_nom" class="block text-sm font-medium text-slate-700 mb-1">Nom du bâtiment</label>
+            <input type="text" id="new_nom" name="nom_bat" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none" placeholder="Ex: Lettres et Langues">
+        </div>
+        <div class="flex-1 w-full">
+            <label for="new_ad" class="block text-sm font-medium text-slate-700 mb-1">Adresse / Campus</label>
+            <input type="text" id="new_ad" name="ad_bat" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none" placeholder="Ex: Saulcy">
+        </div>
+        <button type="submit" class="bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-medium px-6 py-2 rounded-lg transition-all w-full md:w-auto h-[42px]">
+            <i class="fa-solid fa-plus"></i> Ajouter
+        </button>
+    </form>
+</div>
+
+<div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
+    <table class="w-full text-left border-collapse">
+        <thead>
+            <tr class="bg-slate-50 border-b border-slate-100">
+                <th class="px-6 py-4 text-sm font-semibold text-slate-600">Nom du bâtiment</th>
+                <th class="px-6 py-4 text-sm font-semibold text-slate-600">Adresse / Campus</th>
+                <th class="px-6 py-4 text-sm font-semibold text-slate-600 text-right">Actions</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+            {% for bat in batiments %}
+            
+            <form id="form_edit_{{ bat.id_bat }}" method="POST" action="index.php?page=batiments&action=modifier&id={{ bat.id_bat }}"></form>
+
+            <tr class="hover:bg-slate-50 transition-colors group">
+                
+                <td class="px-6 py-4">
+                    <span id="view_nom_{{ bat.id_bat }}" class="font-medium text-slate-800">{{ bat.nom_bat }}</span>
+                    <input form="form_edit_{{ bat.id_bat }}" type="text" name="nom_bat" id="edit_nom_{{ bat.id_bat }}" value="{{ bat.nom_bat }}" required class="hidden w-full px-3 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none text-sm">
+                </td>
+                
+                <td class="px-6 py-4">
+                    <span id="view_ad_{{ bat.id_bat }}" class="text-slate-600">{{ bat.ad_bat }}</span>
+                    <input form="form_edit_{{ bat.id_bat }}" type="text" name="ad_bat" id="edit_ad_{{ bat.id_bat }}" value="{{ bat.ad_bat }}" required class="hidden w-full px-3 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none text-sm">
+                </td>
+                
+                <td class="px-6 py-4">
+                    <div class="flex items-center justify-end gap-2">
+                        <div id="btn_view_{{ bat.id_bat }}" class="flex gap-2">
+                            <button type="button" onclick="toggleEditBat({{ bat.id_bat }}, true)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-[#0ea5e9] text-slate-500 hover:text-white flex items-center justify-center transition-all" title="Modifier">
+                                <i class="fa-solid fa-pen text-sm"></i>
+                            </button>
+                            <a href="index.php?page=batiments&action=supprimer&id={{ bat.id_bat }}" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-red-500 text-slate-500 hover:text-white flex items-center justify-center transition-all" onclick="return confirm('Supprimer ce bâtiment ?');" title="Supprimer">
+                                <i class="fa-solid fa-trash text-sm"></i>
+                            </a>
+                        </div>
+                        
+                        <div id="btn_edit_{{ bat.id_bat }}" class="hidden gap-2">
+                            <button form="form_edit_{{ bat.id_bat }}" type="submit" class="w-8 h-8 rounded-lg bg-green-100 hover:bg-green-500 text-green-600 hover:text-white flex items-center justify-center transition-all" title="Enregistrer">
+                                <i class="fa-solid fa-check text-sm"></i>
+                            </button>
+                            <button type="button" onclick="toggleEditBat({{ bat.id_bat }}, false)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-500 text-slate-500 hover:text-white flex items-center justify-center transition-all" title="Annuler">
+                                <i class="fa-solid fa-xmark text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="3" class="px-6 py-12 text-center text-slate-400">
+                    <i class="fa-solid fa-building text-4xl mb-3 block opacity-20"></i>
+                    Aucun bâtiment trouvé.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+    function toggleEditBat(id, showEdit) {
+        const viewNom = document.getElementById('view_nom_' + id);
+        const editNom = document.getElementById('edit_nom_' + id);
+        const viewAd = document.getElementById('view_ad_' + id);
+        const editAd = document.getElementById('edit_ad_' + id);
+        const btnView = document.getElementById('btn_view_' + id);
+        const btnEdit = document.getElementById('btn_edit_' + id);
+
+        if (!viewNom || !editNom) return;
+
+        if (showEdit) {
+            viewNom.classList.add('hidden');
+            viewAd.classList.add('hidden');
+            btnView.classList.add('hidden');
+            btnView.classList.remove('flex');
+            
+            editNom.classList.remove('hidden');
+            editAd.classList.remove('hidden');
+            btnEdit.classList.remove('hidden');
+            btnEdit.classList.add('flex');
+        } else {
+            viewNom.classList.remove('hidden');
+            viewAd.classList.remove('hidden');
+            btnView.classList.remove('hidden');
+            btnView.classList.add('flex');
+            
+            editNom.classList.add('hidden');
+            editAd.classList.add('hidden');
+            btnEdit.classList.add('hidden');
+            btnEdit.classList.remove('flex');
+        }
+    }
+</script>
+{% endblock %}
