@@ -15,7 +15,7 @@ if (!isset($_SESSION['login']) && $page !== 'login' && $_GET['action'] !== 'conn
 }
 
 // 2. Aiguillage
-switch($page) {
+switch ($page) {
     case 'login':
         $ctrl = new AuthController();
         $ctrl->seConnecter(); // Gère l'affichage ET le traitement
@@ -30,65 +30,80 @@ switch($page) {
         $ctrl = new SalleController();
         $ctrl->afficherStage1();
         break;
-	
-	case 'gest_ens':
+
+    case 'gest_ens':
         $ctrl = new EnseignantController();
         $ctrl->gererEnseignants();
         break;
-	
-	case 'gest_mat':
-    	$ctrl = new MatiereController();
-    	$ctrl->gererMatieres();
-    	break;
 
-	case 'gest_dpt':
-    	$ctrl = new DepartementController();
-    	$ctrl->gererDepartements();
-    break;
+    case 'gest_mat':
+        $ctrl = new MatiereController();
+        $ctrl->gererMatieres();
+        break;
 
-	case 'gest_bat':
+    case 'gest_dpt':
+        $ctrl = new DepartementController();
+        $ctrl->gererDepartements();
+        break;
+
+    case 'gest_bat':
         $ctrl = new BatimentController();
         $ctrl->gererBatiments();
-    break;
-	
-	case "gest_grp":
-		$ctrl = new GroupeController();
-		$ctrl->gererGroupes();
-	break;
+        break;
 
-	case 'gest_ensmat':
-    	$ctrl = new EnseignementController();
-    	$ctrl->gererEnseignements();
-    break;
+    case "gest_grp":
+        $ctrl = new GroupeController();
+        $ctrl->gererGroupes();
+        break;
 
-	case 'gest_promo':
-    	$ctrl = new PromotionController();
-    	$ctrl->gererPromotions();
-    break;
+    case 'gest_ensmat':
+        $ctrl = new EnseignementController();
+        $ctrl->gererEnseignements();
+        break;
 
-	case 'gest_salle':
-    	$ctrl = new SalleController();
-    	$ctrl->gererSalles();
-    break;
+    case 'gest_promo':
+        $ctrl = new PromotionController();
+        $ctrl->gererPromotions();
+        break;
+
+    case 'gest_salle':
+        $ctrl = new SalleController();
+        $ctrl->gererSalles();
+        break;
+
+    case 'nouvelle_crea_salle':
+        $ctrl = new SalleController();
+        $ctrl->nouvelleCreationSalle();
+        break;
+
+    case 'config_salle':
+        $ctrl = new SalleController();
+        $ctrl->configurerSalle();
+        break;
+
+    case 'save_salle':
+        $ctrl = new SalleController();
+        $ctrl->sauvegarderSalle();
+        break;
 
     case 'ms_stage1':
-    $ctrl = new SalleController();
-    $ctrl->afficherStage1();
-    break;
+        $ctrl = new SalleController();
+        $ctrl->afficherStage1();
+        break;
 
     case 'up_stage1':
-    $ctrl = new PlacementController();
-    $ctrl->afficherStage1();
-    break;
+        $ctrl = new PlacementController();
+        $ctrl->afficherStage1();
+        break;
 
     case 'up_stage2':
-    $ctrl = new PlacementController();
-    $ctrl->afficherStage2();
-    break;
+        $ctrl = new PlacementController();
+        $ctrl->afficherStage2();
+        break;
 
     case 'home':
     default:
         $ctrl = new AuthController();
-        $ctrl->afficherAccueil(); 
+        $ctrl->afficherAccueil();
         break;
 }

@@ -1,6 +1,7 @@
 <?php
 
-class Salle {
+class Salle
+{
     private $id;
     private $nom_salle;
     private $etage;
@@ -10,7 +11,8 @@ class Salle {
     private $intercal;
 
 
-    public function __construct($id, $nom_salle, $etage, $id_bat, $id_dpt, $capacite, $intercal) {
+    public function __construct($id, $nom_salle, $etage, $id_bat, $id_dpt, $capacite, $intercal)
+    {
         $this->id = $id;
         $this->nom_salle = $nom_salle;
         $this->etage = $etage;
@@ -19,55 +21,70 @@ class Salle {
         $this->capacite = $capacite;
         $this->intercal = $intercal;
     }
-    public function getId() {
+    public function getId()
+    {
         return $this->id;
     }
 
-    public function getNomSalle() {
+    public function getNomSalle()
+    {
         return $this->nom_salle;
     }
 
-    public function getEtage() {
+    public function getEtage()
+    {
         return $this->etage;
     }
 
-    public function getIdBat() {
+    public function getIdBat()
+    {
         return $this->id_bat;
     }
 
-    public function getIdDpt() {
+    public function getIdDpt()
+    {
         return $this->id_dpt;
     }
-    public function capacite() {
+    public function capacite()
+    {
         return $this->capacite;
     }
-    public function getCapacite() {
+    public function getCapacite()
+    {
         return $this->capacite;
     }
 
-    public function getIntercal() {
+    public function getIntercal()
+    {
         return $this->intercal;
     }
-    
-    public function setId($id) {
+
+    public function setId($id)
+    {
         $this->id = $id;
     }
-    public function setNomSalle($nom_salle) {
+    public function setNomSalle($nom_salle)
+    {
         $this->nom_salle = $nom_salle;
     }
-    public function setEtage($etage) {
+    public function setEtage($etage)
+    {
         $this->etage = $etage;
     }
-    public function setIdBat($id_bat) {
+    public function setIdBat($id_bat)
+    {
         $this->id_bat = $id_bat;
     }
-    public function setIdDpt($id_dpt) {
+    public function setIdDpt($id_dpt)
+    {
         $this->id_dpt = $id_dpt;
     }
-    public function setCapacite($capacite) {
+    public function setCapacite($capacite)
+    {
         $this->capacite = $capacite;
     }
-    public function setIntercal($intercal) {
+    public function setIntercal($intercal)
+    {
         $this->intercal = $intercal;
     }
 }

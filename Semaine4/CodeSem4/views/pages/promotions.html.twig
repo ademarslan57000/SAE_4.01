@@ -1,7 +1,6 @@
 {% extends 'layout/base.html.twig' %}
 
 {% block title %}Promotions - Placement IUT de Metz{% endblock %}
-
 {% block header_title %}Gestion des promotions{% endblock %}
 
 {% block content %}
@@ -14,10 +13,33 @@
         <a href="index.php?page=importer_promo" class="inline-flex items-center justify-center gap-2 bg-white border border-slate-200 hover:border-slate-300 text-slate-700 font-medium px-4 py-2.5 rounded-xl transition-all">
             <i class="fa-solid fa-file-import"></i> Importer
         </a>
-        <a href="index.php?page=creer_promo" class="inline-flex items-center justify-center gap-2 bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-medium px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-[#0ea5e9]/25 hover:shadow-[#0ea5e9]/40">
-            <i class="fa-solid fa-plus"></i> Créer promotion
-        </a>
     </div>
+</div>
+
+{# --- BOÎTE D'ERREUR --- #}
+{% if erreur %}
+    <div class="mb-6 p-4 bg-red-50 text-red-600 rounded-xl border border-red-100 flex items-center shadow-sm">
+        <i class="fa-solid fa-triangle-exclamation text-xl mr-3"></i> 
+        <span class="font-medium">{{ erreur }}</span>
+    </div>
+{% endif %}
+
+{# --- FORMULAIRE D'AJOUT RAPIDE --- #}
+<div class="bg-white border border-slate-100 rounded-2xl shadow-sm p-6 mb-8">
+    <h2 class="text-lg font-semibold text-slate-800 mb-4"><i class="fa-solid fa-graduation-cap mr-2 text-[#0ea5e9]"></i> Ajouter une promotion</h2>
+    <form method="POST" action="index.php?page=promotions&action=ajouter" class="flex flex-col md:flex-row gap-4 items-end">
+        <div class="flex-1 w-full">
+            <label for="new_nom" class="block text-sm font-medium text-slate-700 mb-1">Nom (ex: BUT1)</label>
+            <input type="text" id="new_nom" name="nom_promo" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none" placeholder="Ex: BUT1">
+        </div>
+        <div class="flex-1 w-full">
+            <label for="new_annee" class="block text-sm font-medium text-slate-700 mb-1">Année</label>
+            <input type="number" id="new_annee" name="annee" value="2025" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none">
+        </div>
+        <button type="submit" class="bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-medium px-6 py-2 rounded-lg transition-all w-full md:w-auto h-[42px]">
+            <i class="fa-solid fa-plus"></i> Ajouter
+        </button>
+    </form>
 </div>
 
 <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
@@ -26,38 +48,60 @@
             <thead>
                 <tr class="bg-slate-50/50 border-b border-slate-100">
                     <th class="px-6 py-4 text-sm font-semibold text-slate-600">Promotion</th>
-                    <th class="px-6 py-4 text-sm font-semibold text-slate-600">Annee</th>
+                    <th class="px-6 py-4 text-sm font-semibold text-slate-600">Année</th>
                     <th class="px-6 py-4 text-sm font-semibold text-slate-600 text-right">Actions</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
                 
                 {% for promo in promotions %}
+                
+                {# Formulaire caché pour l'édition #}
+                <form id="form_edit_promo_{{ promo.getIdPromo }}" method="POST" action="index.php?page=promotions&action=modifier&id={{ promo.getIdPromo }}"></form>
+
                 <tr class="hover:bg-slate-50 transition-colors group">
-                    <td class="px-6 py-4 font-bold text-slate-800">
-                        {{ promo.nom_promo }}
+                    
+                    <td class="px-6 py-4">
+                        <span id="view_nom_promo_{{ promo.getIdPromo }}" class="font-bold text-slate-800">{{ promo.getNomPromo() }}</span>
+                        <input form="form_edit_promo_{{ promo.getIdPromo }}" type="text" name="nom_promo" id="edit_nom_promo_{{ promo.getIdPromo }}" value="{{ promo.getNomPromo() }}" required class="hidden w-full max-w-xs px-3 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none text-sm">
                     </td>
-                    <td class="px-6 py-4 text-slate-500 font-medium">
-                        {{ promo.annee }}
+                    
+                    <td class="px-6 py-4">
+                        <span id="view_annee_promo_{{ promo.getIdPromo }}" class="text-slate-500 font-medium">{{ promo.getAnnee() }}</span>
+                        <input form="form_edit_promo_{{ promo.getIdPromo }}" type="number" name="annee" id="edit_annee_promo_{{ promo.getIdPromo }}" value="{{ promo.getAnnee() }}" required class="hidden w-24 px-3 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none text-sm">
                     </td>
+                    
                     <td class="px-6 py-4">
                         <div class="flex items-center justify-end gap-2">
-                            <a href="index.php?page=voir_groupes&id={{ promo.id_promo }}" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-indigo-500 text-slate-500 hover:text-white flex items-center justify-center transition-all" title="Groupes">
+                            <a href="index.php?page=voir_groupes&id={{ promo.getIdPromo }}" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-indigo-500 text-slate-500 hover:text-white flex items-center justify-center transition-all" title="Groupes">
                                 <i class="fa-solid fa-users text-xs"></i>
                             </a>
                             <div class="w-px h-6 bg-slate-200 mx-1"></div>
-                            <a href="index.php?page=modifier_promo&id={{ promo.id_promo }}" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-[#0ea5e9] text-slate-500 hover:text-white flex items-center justify-center transition-all">
-                                <i class="fa-solid fa-pen text-sm"></i>
-                            </a>
-                            <a href="index.php?page=supprimer_promo&id={{ promo.id_promo }}" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-red-500 text-slate-500 hover:text-white flex items-center justify-center transition-all" onclick="return confirm('Supprimer cette promotion ?')">
-                                <i class="fa-solid fa-trash text-sm"></i>
-                            </a>
+                            
+                            <div id="btn_view_promo_{{ promo.getIdPromo }}" class="flex gap-2">
+                                <button type="button" onclick="toggleEditPromo({{ promo.getIdPromo }}, true)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-[#0ea5e9] text-slate-500 hover:text-white flex items-center justify-center transition-all">
+                                    <i class="fa-solid fa-pen text-sm"></i>
+                                </button>
+                                <a href="index.php?page=promotions&action=supprimer&id={{ promo.getIdPromo }}" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-red-500 text-slate-500 hover:text-white flex items-center justify-center transition-all" onclick="return confirm('Supprimer cette promotion ?')">
+                                    <i class="fa-solid fa-trash text-sm"></i>
+                                </a>
+                            </div>
+                            
+                            <div id="btn_edit_promo_{{ promo.getIdPromo }}" class="hidden gap-2">
+                                <button form="form_edit_promo_{{ promo.getIdPromo }}" type="submit" class="w-8 h-8 rounded-lg bg-green-100 hover:bg-green-500 text-green-600 hover:text-white flex items-center justify-center transition-all">
+                                    <i class="fa-solid fa-check text-sm"></i>
+                                </button>
+                                <button type="button" onclick="toggleEditPromo({{ promo.getIdPromo }}, false)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-500 text-slate-500 hover:text-white flex items-center justify-center transition-all">
+                                    <i class="fa-solid fa-xmark text-sm"></i>
+                                </button>
+                            </div>
+                            
                         </div>
                     </td>
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="4" class="px-6 py-12 text-center text-slate-400">
+                    <td colspan="3" class="px-6 py-12 text-center text-slate-400">
                         <i class="fa-solid fa-graduation-cap text-4xl mb-3 block opacity-20"></i>
                         Aucune promotion trouvée.
                     </td>
@@ -68,4 +112,6 @@
         </table>
     </div>
 </div>
+
+<script src="assets/promotion.js"></script>
 {% endblock %}

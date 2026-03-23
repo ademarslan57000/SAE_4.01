@@ -19,7 +19,7 @@ class Promotion
     {
         return $this->id_promo;
     }
-    public function getNom_Promo()
+    public function getNomPromo()
     {
         return $this->nom_promo;
     }

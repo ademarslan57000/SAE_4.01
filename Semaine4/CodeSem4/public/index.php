@@ -22,7 +22,6 @@ $dotenv->safeLoad();
 
 require_once __DIR__ . '/../src/Core/Database.php';
 
-// Plus de Matière ici ! On garde que le reste :
 require_once __DIR__ . '/../src/Core/classes/Departement.class.php';
 require_once __DIR__ . '/../src/Core/classes/Departement.DAO.class.php';
 
@@ -44,7 +43,7 @@ $baseUrl = $_SERVER['PHP_SELF'];
 $user = null;
 if (!empty($_SESSION['prof_id'])) {
     try {
-        $stmt = $pdo->prepare('SELECT id_ens AS id, nom_ens AS nom, prenom_ens AS prenom, sexe, login, admin FROM enseignant WHERE id_ens = :id LIMIT 1');
+        $stmt = $pdo->prepare('SELECT id_ens AS id, nom_ens AS nom, prenom_ens AS prenom, login, admin FROM enseignant WHERE id_ens = :id LIMIT 1');
         $stmt->execute(['id' => $_SESSION['prof_id']]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
     } catch (PDOException $e) {
@@ -57,7 +56,9 @@ if (!empty($_SESSION['prof_id'])) {
 $pagesAdmin = [
     'departements',
     'batiments',
-    'promotions'
+    'promotions',
+    'salles',
+    'config_salle'
 ];
 
 if (in_array($page, $pagesAdmin)) {
@@ -95,7 +96,7 @@ switch ($page) {
                 $error = 'Veuillez renseigner votre identifiant et mot de passe.';
             } else {
                 try {
-                    $stmt = $pdo->prepare('SELECT id_ens AS id, nom_ens AS nom, prenom_ens AS prenom, sexe, login, pass, admin FROM enseignant WHERE login = :login LIMIT 1');
+                    $stmt = $pdo->prepare('SELECT id_ens AS id, nom_ens AS nom, prenom_ens AS prenom, login, pass, admin FROM enseignant WHERE login = :login LIMIT 1');
                     $stmt->execute(['login' => $login]);
                     $user_db = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -133,9 +134,8 @@ switch ($page) {
             $login = trim($_POST['login'] ?? '');
             $password = trim($_POST['password'] ?? '');
             $passwordConfirm = trim($_POST['password_confirm'] ?? '');
-            $sexe = trim($_POST['sexe'] ?? 'M');
 
-            if (!$nom || !$prenom || !$login || !$password || !$passwordConfirm || !$sexe) {
+            if (!$nom || !$prenom || !$login || !$password || !$passwordConfirm) {
                 $error = 'Tous les champs sont obligatoires.';
             } elseif ($password !== $passwordConfirm) {
                 $error = 'Les mots de passe ne correspondent pas.';
@@ -150,12 +150,11 @@ switch ($page) {
                         $nextId = (int) $nextIdStmt->fetchColumn();
                         $hash = password_hash($password, PASSWORD_DEFAULT);
 
-                        $stmt = $pdo->prepare('INSERT INTO enseignant (id_ens, nom_ens, prenom_ens, sexe, login, pass, admin) VALUES (:id_ens, :nom, :prenom, :sexe, :login, :password, 0)');
+                        $stmt = $pdo->prepare('INSERT INTO enseignant (id_ens, nom_ens, prenom_ens, login, pass, admin) VALUES (:id_ens, :nom, :prenom, :login, :password, 0)');
                         $stmt->execute([
                             'id_ens' => $nextId,
                             'nom' => $nom,
                             'prenom' => $prenom,
-                            'sexe' => $sexe,
                             'login' => $login,
                             'password' => $hash,
                         ]);
@@ -174,7 +173,6 @@ switch ($page) {
             'nom' => $nom ?? '',
             'prenom' => $prenom ?? '',
             'login' => $login ?? '',
-            'sexe' => $sexe ?? 'M',
             'base_url' => $baseUrl,
         ]);
         break;
@@ -198,18 +196,33 @@ switch ($page) {
         exit;
 
     case 'departements':
-
         $departementDAO = new DepartementDAO($pdo);
+
+        $erreur = null;
+        if (isset($_GET['erreur']) && $_GET['erreur'] === 'doublon') {
+            $erreur = "Ce département existe déjà !";
+        }
 
         // --- ACTION : AJOUTER ---
         if (isset($_GET['action']) && $_GET['action'] === 'ajouter' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $nom_dpt = trim($_POST['nom_dpt'] ?? '');
-            if ($nom_dpt) {
-                $nouveauDpt = new Departement(0, $nom_dpt);
-                $departementDAO->create($nouveauDpt);
+
+            if (!empty($nom_dpt)) {
+                $stmtCheck = $pdo->prepare("SELECT COUNT(*) FROM departement WHERE nom_dpt = :nom");
+                $stmtCheck->execute(['nom' => $nom_dpt]);
+                $existe = $stmtCheck->fetchColumn();
+
+                if ($existe == 0) {
+                    $nouveauDpt = new Departement(0, $nom_dpt);
+                    $departementDAO->create($nouveauDpt);
+
+                    header('Location: index.php?page=departements');
+                    exit;
+                } else {
+                    header('Location: index.php?page=departements&erreur=doublon');
+                    exit;
+                }
             }
-            header('Location: index.php?page=departements');
-            exit;
         }
 
         // --- ACTION : MODIFIER ---
@@ -233,26 +246,42 @@ switch ($page) {
         echo $twig->render('pages/departements.html.twig', [
             'title' => 'Départements',
             'departements' => $departementDAO->getAll(),
-            'user' => $user
+            'user' => $user,
+            'erreur' => $erreur
         ]);
         break;
 
     case 'batiments':
         $batimentDAO = new BatimentDAO($pdo);
 
+        $erreur = null;
+        if (isset($_GET['erreur']) && $_GET['erreur'] === 'doublon') {
+            $erreur = "Ce bâtiment existe déjà !";
+        }
+
+
         // --- ACTION : AJOUTER ---
         if (isset($_GET['action']) && $_GET['action'] === 'ajouter' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $nom_bat = trim($_POST['nom_bat'] ?? '');
-            $ad_bat = trim($_POST['ad_bat'] ?? '');
+            $ad_bat = trim($_POST['ad_bat'] ?? 'Adresse non spécifiée');
 
-            if ($nom_bat && $ad_bat) {
-                $nouveauBatiment = new Batiment(0, $nom_bat, $ad_bat);
-                $batimentDAO->create($nouveauBatiment);
+            if (!empty($nom_bat)) {
+                $stmtCheck = $pdo->prepare("SELECT COUNT(*) FROM batiment WHERE nom_bat = :nom AND ad_bat = :ad");
+                $stmtCheck->execute(['nom' => $nom_bat, 'ad' => $ad_bat]);
+                $existe = $stmtCheck->fetchColumn();
+
+                if ($existe == 0) {
+                    $nouveauBat = new Batiment(0, $nom_bat, $ad_bat);
+                    $batimentDAO->create($nouveauBat);
+
+                    header('Location: index.php?page=batiments');
+                    exit;
+                } else {
+                    header('Location: index.php?page=batiments&erreur=doublon');
+                    exit;
+                }
             }
-            header('Location: index.php?page=batiments');
-            exit;
         }
-
         // --- ACTION : MODIFIER ---
         if (isset($_GET['action']) && $_GET['action'] === 'modifier' && isset($_GET['id']) && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $nom_bat = trim($_POST['nom_bat'] ?? '');
@@ -277,16 +306,185 @@ switch ($page) {
         echo $twig->render('pages/batiments.html.twig', [
             'title' => 'Bâtiments',
             'batiments' => $batimentDAO->getAll(),
-            'user' => $user
+            'user' => $user,
+            'erreur' => $erreur
         ]);
         break;
 
     case 'promotions':
         $promotionDAO = new PromotionDAO($pdo);
-        $listePromos = $promotionDAO->getAll();
+
+        $erreur = null;
+        if (isset($_GET['erreur']) && $_GET['erreur'] === 'doublon') {
+            $erreur = "Cette promotion existe déjà pour cette année !";
+        }
+
+        // --- ACTION : AJOUTER ---
+        if (isset($_GET['action']) && $_GET['action'] === 'ajouter' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+            $nom_promo = trim($_POST['nom_promo'] ?? '');
+            $annee = (int) ($_POST['annee'] ?? 2025);
+            $id_dpt = 1;
+
+            if (!empty($nom_promo)) {
+                $stmtCheck = $pdo->prepare("SELECT COUNT(*) FROM promotion WHERE nom_promo = :nom AND annee = :annee");
+                $stmtCheck->execute(['nom' => $nom_promo, 'annee' => $annee]);
+
+                if ($stmtCheck->fetchColumn() == 0) {
+                    $nouvellePromo = new Promotion(0, $nom_promo, $annee, $id_dpt);
+                    $promotionDAO->create($nouvellePromo);
+                    header('Location: index.php?page=promotions');
+                    exit;
+                } else {
+                    header('Location: index.php?page=promotions&erreur=doublon');
+                    exit;
+                }
+            }
+        }
+
+        // --- ACTION : MODIFIER ---
+        if (isset($_GET['action']) && $_GET['action'] === 'modifier' && isset($_GET['id']) && $_SERVER['REQUEST_METHOD'] === 'POST') {
+            $nom_promo = trim($_POST['nom_promo'] ?? '');
+            $annee = (int) ($_POST['annee'] ?? 0);
+
+            if (!empty($nom_promo) && $annee > 0) {
+                $existing = $promotionDAO->getById((int) $_GET['id']);
+                if ($existing) {
+                    $promoUpdate = new Promotion((int) $_GET['id'], $nom_promo, $annee, $existing->getIdDpt());
+                    $promotionDAO->update($promoUpdate);
+                }
+            }
+            header('Location: index.php?page=promotions');
+            exit;
+        }
+
+        // --- ACTION : SUPPRIMER ---
+        if (isset($_GET['action']) && $_GET['action'] === 'supprimer' && isset($_GET['id'])) {
+            $promotionDAO->delete((int) $_GET['id']);
+            header('Location: index.php?page=promotions');
+            exit;
+        }
+
         echo $twig->render('pages/promotions.html.twig', [
             'title' => 'Promotions',
-            'promotions' => $listePromos,
+            'promotions' => $promotionDAO->getAll(),
+            'user' => $user,
+            'erreur' => $erreur
+        ]);
+        break;
+
+    case 'salles':
+        require_once __DIR__ . '/../src/Core/classes/Salle.class.php';
+        require_once __DIR__ . '/../src/Core/classes/Salle.DAO.class.php';
+        $salleDAO = new SalleDAO($pdo);
+
+        // --- ACTION : AJOUTER ---
+        if (isset($_GET['action']) && $_GET['action'] === 'ajouter' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+            $nom_salle = trim($_POST['nom_salle']);
+            $etage = (int) $_POST['etage'];
+            $id_bat = (int) $_POST['id_bat'];
+            $id_dpt = (int) $_POST['id_dpt'];
+            $capacite = (int) $_POST['capacite'];
+            $intercal = isset($_POST['intercal']) ? 1 : 0;
+
+            $nouvelleSalle = new Salle(null, $nom_salle, $etage, $id_bat, $id_dpt, $capacite, $intercal);
+            $salleDAO->create($nouvelleSalle);
+            $id_salle = $nouvelleSalle->getId(); // Assuming setId is called in create
+            header('Location: index.php?page=config_salle&id=' . $id_salle);
+            exit;
+        }
+
+        // --- ACTION : MODIFIER ---
+        if (isset($_GET['action']) && $_GET['action'] === 'modifier' && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['id'])) {
+            $id = (int) $_GET['id'];
+            $nom_salle = trim($_POST['nom_salle']);
+            $etage = (int) $_POST['etage'];
+            $id_bat = (int) $_POST['id_bat'];
+            $capacite = (int) $_POST['capacite'];
+            $intercal = isset($_POST['intercal']) ? 1 : 0;
+
+            // Récupérer la salle existante pour conserver l'id_dpt
+            $salleExistante = $salleDAO->getById($id);
+            $id_dpt = $salleExistante->getIdDpt();
+
+            $salleUpdate = new Salle($id, $nom_salle, $etage, $id_bat, $id_dpt, $capacite, $intercal);
+            $salleDAO->update($salleUpdate);
+            header('Location: index.php?page=salles');
+            exit;
+        }
+
+        // --- ACTION : SUPPRIMER ---
+        if (isset($_GET['action']) && $_GET['action'] === 'supprimer' && isset($_GET['id'])) {
+            $salleDAO->delete((int) $_GET['id']);
+            header('Location: index.php?page=salles');
+            exit;
+        }
+
+        // --- AFFICHAGE DE LA PAGE ---
+        $batiments = $pdo->query("SELECT * FROM batiment ORDER BY nom_bat")->fetchAll(PDO::FETCH_ASSOC);
+        $departements = $pdo->query("SELECT * FROM departement ORDER BY nom_dpt")->fetchAll(PDO::FETCH_ASSOC);
+        echo $twig->render('pages/salles.html.twig', [
+            'title' => 'Salles',
+            'salles' => $salleDAO->getAll(),
+            'batiments' => $batiments,
+            'departements' => $departements,
+            'user' => $user
+        ]);
+        break;
+
+    case 'config_salle':
+        require_once __DIR__ . '/../src/Core/classes/Salle.class.php';
+        require_once __DIR__ . '/../src/Core/classes/Salle.DAO.class.php';
+        $salleDAO = new SalleDAO($pdo);
+
+        $id_salle = (int) ($_GET['id'] ?? 0);
+        if (!$id_salle) {
+            header('Location: index.php?page=salles');
+            exit;
+        }
+
+        $salle = $salleDAO->getById($id_salle);
+        if (!$salle) {
+            header('Location: index.php?page=salles');
+            exit;
+        }
+
+        // --- ACTION : SAUVEGARDER LA CONFIGURATION ---
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['grid'])) {
+            $grid = json_decode($_POST['grid'], true);
+
+            // Supprimer les anciens sièges
+            $pdo->prepare("DELETE FROM siege WHERE id_salle = :id_salle")->execute(['id_salle' => $id_salle]);
+
+            // Insérer les nouveaux sièges (on conserve la position des vides pour un rendu exact)
+            $capacite = 0;
+            $stmtSiege = $pdo->prepare("INSERT INTO siege (id_salle, coord_x, coord_y, type_siege) VALUES (?, ?, ?, ?)");
+            foreach ($grid as $y => $row) {
+                foreach ($row as $x => $type) {
+                    $stmtSiege->execute([$id_salle, $x, $y, $type]);
+                    // Capacité = places utilisables (normal + PMR)
+                    if ($type === 1 || $type === 3) {
+                        $capacite++;
+                    }
+                }
+            }
+
+            // Mettre à jour la capacité de la salle
+            $pdo->prepare("UPDATE salle SET capacite = :capacite WHERE id_salle = :id_salle")
+                ->execute(['capacite' => $capacite, 'id_salle' => $id_salle]);
+
+            header('Location: index.php?page=salles');
+            exit;
+        }
+
+        // --- AFFICHAGE DE LA PAGE ---
+        $stmtSieges = $pdo->prepare("SELECT coord_x, coord_y, type_siege FROM siege WHERE id_salle = :id_salle ORDER BY coord_y, coord_x");
+        $stmtSieges->execute(['id_salle' => $id_salle]);
+        $sieges = $stmtSieges->fetchAll(PDO::FETCH_ASSOC);
+
+        echo $twig->render('pages/config_salle.html.twig', [
+            'title' => 'Configuration de la salle',
+            'salle' => $salle,
+            'sieges' => $sieges,
             'user' => $user
         ]);
         break;
@@ -321,53 +519,214 @@ switch ($page) {
         ]);
         break;
 
-   case 'generer_placement':
-        $id_devoir = (int)($_GET['devoir'] ?? 0);
-        $id_groupe = (int)($_GET['groupe'] ?? 0);
-        $id_salle = (int)($_GET['salle'] ?? 0);
+    case 'generer_placement':
+        $id_devoir = (int) ($_GET['devoir'] ?? 0);
+        $id_groupe = (int) ($_GET['groupe'] ?? 0);
+        $id_salle = (int) ($_GET['salle'] ?? 0);
 
         if (!$id_devoir || !$id_groupe || !$id_salle) {
             die("Erreur : Paramètres manquants.");
         }
 
-        // 1. Récupération des infos du devoir pour l'affichage
         $stmtDev = $pdo->prepare("SELECT nom_devoir FROM devoir WHERE id_devoir = :id");
         $stmtDev->execute(['id' => $id_devoir]);
         $devoir = $stmtDev->fetch(PDO::FETCH_ASSOC);
 
-        // 2. Récupération des étudiants du groupe
-        $stmtEtu = $pdo->prepare("SELECT nom_etudiant, prenom_etudiant FROM etudiant WHERE id_groupe = :id_groupe AND est_actif = 1");
+        $stmtEtu = $pdo->prepare("SELECT id_etudiant, nom_etudiant, prenom_etudiant, mob_reduite FROM etudiant WHERE id_groupe = :id_groupe AND est_actif = 1");
         $stmtEtu->execute(['id_groupe' => $id_groupe]);
         $etudiants = $stmtEtu->fetchAll(PDO::FETCH_ASSOC);
 
-        // 3. Récupération des sièges
-        $stmtSiege = $pdo->prepare("SELECT id_siege, coord_x, coord_y FROM siege WHERE id_salle = :id_salle ORDER BY coord_y, coord_x");
+        $stmtSiege = $pdo->prepare("SELECT id_siege, coord_x, coord_y, type_siege FROM siege WHERE id_salle = :id_salle ORDER BY coord_y, coord_x");
         $stmtSiege->execute(['id_salle' => $id_salle]);
         $sieges = $stmtSiege->fetchAll(PDO::FETCH_ASSOC);
 
-        // 4. Vérification de la capacité
-        if (count($etudiants) > count($sieges)) {
-            die("Erreur : Pas assez de sièges (" . count($sieges) . ") pour les étudiants (" . count($etudiants) . ").");
+        // Créer un grid complet avec tous les types de sièges
+        $grid = [];
+        $siegesDisponibles = [];
+        foreach ($sieges as $siege) {
+            $x = $siege['coord_x'] + 1; // Ajuster pour 1-indexé
+            $y = $siege['coord_y'] + 1; // Ajuster pour 1-indexé
+
+            // Définir le type d'affichage selon le type_siege
+            switch ($siege['type_siege']) {
+                case 0: // Vide
+                    $grid[$y][$x] = ['type' => 'vide', 'etudiant' => null];
+                    break;
+                case 1: // Normal
+                    $grid[$y][$x] = ['type' => 'normal', 'etudiant' => null];
+                    $siegesDisponibles[] = $siege;
+                    break;
+                case 2: // Bureau prof
+                    $grid[$y][$x] = ['type' => 'prof', 'etudiant' => null];
+                    break;
+                case 3: // PMR
+                    $grid[$y][$x] = ['type' => 'pmr', 'etudiant' => null];
+                    $siegesDisponibles[] = $siege;
+                    break;
+            }
         }
 
-        // 5. ALGORITHME EN DIRECT (Mélange)
-        shuffle($etudiants);
-
-        // On crée un tableau associatif étudiant => siège pour Twig
-        $resultatPlacement = [];
-        foreach ($etudiants as $index => $etu) {
-            $resultatPlacement[] = [
-                'etudiant' => $etu['prenom_etudiant'] . " " . $etu['nom_etudiant'],
-                'siege'    => $sieges[$index] // contient coord_x et coord_y
-            ];
+        if (count($etudiants) > count($siegesDisponibles)) {
+            die("Erreur : Pas assez de sièges disponibles (" . count($siegesDisponibles) . ") pour les étudiants (" . count($etudiants) . "). Les bureaux professeurs et places vides ne sont pas utilisables.");
         }
 
-        // 6. Affichage direct du résultat
+        // Séparer les étudiants PMR et non-PMR
+        $etudiantsPMR = array_filter($etudiants, function ($etu) {
+            return $etu['mob_reduite'] == 1;
+        });
+        $etudiantsNormaux = array_filter($etudiants, function ($etu) {
+            return $etu['mob_reduite'] != 1;
+        });
+
+        // Séparer les sièges PMR et normaux parmi les disponibles
+        $siegesPMR = array_filter($siegesDisponibles, function ($siege) {
+            return $siege['type_siege'] == 3;
+        });
+        $siegesNormaux = array_filter($siegesDisponibles, function ($siege) {
+            return $siege['type_siege'] == 1;
+        });
+
+        // Vérifier qu'il y a assez de places PMR pour les étudiants PMR
+        if (count($etudiantsPMR) > count($siegesPMR)) {
+            die("Erreur : Pas assez de places PMR (" . count($siegesPMR) . ") pour les étudiants PMR (" . count($etudiantsPMR) . ").");
+        }
+
+        // Mélanger les listes
+        shuffle($etudiantsPMR);
+        shuffle($etudiantsNormaux);
+        shuffle($siegesPMR);
+        shuffle($siegesNormaux);
+
+        $warnings = [];
+        $placementIndex = 0;
+
+        // Placer d'abord les étudiants PMR sur les places PMR
+        foreach ($etudiantsPMR as $etu) {
+            $siege = $siegesPMR[$placementIndex++];
+            $x = $siege['coord_x'] + 1; // Ajuster pour 1-indexé
+            $y = $siege['coord_y'] + 1; // Ajuster pour 1-indexé
+            $grid[$y][$x]['etudiant'] = "🦽 " . $etu['prenom_etudiant'] . " " . $etu['nom_etudiant'];
+        }
+
+        // Placer les étudiants normaux sur les places normales restantes
+        $siegesRestants = array_slice($siegesNormaux, 0, count($etudiantsNormaux));
+        foreach ($etudiantsNormaux as $index => $etu) {
+            $siege = $siegesRestants[$index];
+            $x = $siege['coord_x'] + 1; // Ajuster pour 1-indexé
+            $y = $siege['coord_y'] + 1; // Ajuster pour 1-indexé
+            $grid[$y][$x]['etudiant'] = $etu['prenom_etudiant'] . " " . $etu['nom_etudiant'];
+        }
+
+        // Si on a des étudiants normaux en plus, les placer sur des places PMR avec avertissement
+        $etudiantsRestants = array_slice($etudiantsNormaux, count($siegesRestants));
+        $siegesPMRRestants = array_slice($siegesPMR, count($etudiantsPMR));
+
+        foreach ($etudiantsRestants as $etu) {
+            if (!empty($siegesPMRRestants)) {
+                $siege = array_shift($siegesPMRRestants);
+                $x = $siege['coord_x'] + 1; // Ajuster pour 1-indexé
+                $y = $siege['coord_y'] + 1; // Ajuster pour 1-indexé
+                $grid[$y][$x]['etudiant'] = "⚠️ " . $etu['prenom_etudiant'] . " " . $etu['nom_etudiant'];
+                $warnings[] = "L'étudiant " . $etu['prenom_etudiant'] . " " . $etu['nom_etudiant'] . " a été placé sur une place PMR.";
+            }
+        }
+
+        // Calculer les dimensions de la grille (ajouter 1 car le template utilise 1-indexé)
+        $maxX = 0;
+        $maxY = 0;
+        foreach ($sieges as $s) {
+            if ($s['coord_x'] > $maxX)
+                $maxX = $s['coord_x'];
+            if ($s['coord_y'] > $maxY)
+                $maxY = $s['coord_y'];
+        }
+        $maxX += 1; // Template utilise 1-indexé
+        $maxY += 1; // Template utilise 1-indexé
+
         echo $twig->render('pages/resultat_placement.html.twig', [
-            'title' => 'Résultat du placement',
+            'title' => 'Plan de salle',
             'devoir' => $devoir,
-            'placements' => $resultatPlacement,
+            'grid' => $grid,
+            'maxX' => $maxX,
+            'maxY' => $maxY,
+            'warnings' => $warnings,
             'user' => $user
+        ]);
+        break;
+
+    case 'edit_profile':
+        if (!$user) {
+            header('Location: ' . $baseUrl . '?page=login');
+            exit;
+        }
+
+        $error = null;
+        $success = null;
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $nom = trim($_POST['nom'] ?? '');
+            $prenom = trim($_POST['prenom'] ?? '');
+            $login = trim($_POST['login'] ?? '');
+
+            // On récupère les nouveaux champs (sans le trim() pour permettre les espaces dans les mots de passe)
+            $password = $_POST['password'] ?? '';
+            $passwordConfirm = $_POST['password_confirm'] ?? '';
+
+            if (!$nom || !$prenom || !$login) {
+                $error = 'Veuillez remplir tous les champs obligatoires (Nom, Prénom, Login).';
+            } else {
+                try {
+                    // On vérifie que le nouveau login n'est pas déjà pris
+                    $stmtCheck = $pdo->prepare('SELECT COUNT(*) FROM enseignant WHERE login = :login AND id_ens != :id');
+                    $stmtCheck->execute(['login' => $login, 'id' => $user['id']]);
+
+                    if ($stmtCheck->fetchColumn() > 0) {
+                        $error = 'Cet identifiant (login) est déjà utilisé par un autre utilisateur.';
+                    }
+                    // Vérification des mots de passe s'ils ont été remplis
+                    elseif ($password !== '' && $password !== $passwordConfirm) {
+                        $error = 'Les nouveaux mots de passe ne correspondent pas.';
+                    } else {
+                        // On prépare la requête de base (sans le mot de passe)
+                        $sql = 'UPDATE enseignant SET nom_ens = :nom, prenom_ens = :prenom, login = :login';
+                        $params = [
+                            'nom' => $nom,
+                            'prenom' => $prenom,
+                            'login' => $login,
+                            'id' => $user['id']
+                        ];
+
+                        // Si l'utilisateur a tapé un nouveau mot de passe, on l'ajoute à la requête !
+                        if ($password !== '') {
+                            $sql .= ', pass = :pass';
+                            $params['pass'] = password_hash($password, PASSWORD_DEFAULT);
+                        }
+
+                        $sql .= ' WHERE id_ens = :id';
+
+                        // On exécute la mise à jour
+                        $stmtUpdate = $pdo->prepare($sql);
+                        $stmtUpdate->execute($params);
+
+                        // On met à jour la session
+                        $_SESSION['prof_nom'] = $nom;
+                        $_SESSION['prof_prenom'] = $prenom;
+                        $_SESSION['prof_login'] = $login;
+
+                        header('Location: index.php?page=profile&success=1');
+                        exit;
+                    }
+                } catch (PDOException $e) {
+                    $error = 'Erreur lors de la mise à jour : ' . $e->getMessage();
+                }
+            }
+        }
+
+        echo $twig->render('pages/edit_profile.html.twig', [
+            'title' => 'Modifier mon profil',
+            'user' => $user,
+            'error' => $error,
+            'base_url' => $baseUrl
         ]);
         break;
 
