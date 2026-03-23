@@ -22,6 +22,7 @@ $dotenv->safeLoad();
 
 require_once __DIR__ . '/../src/Core/Database.php';
 
+// Plus de Matière ici ! On garde que le reste :
 require_once __DIR__ . '/../src/Core/classes/Departement.class.php';
 require_once __DIR__ . '/../src/Core/classes/Departement.DAO.class.php';
 
@@ -39,6 +40,7 @@ $twig = new Environment($loader);
 $page = $_GET['page'] ?? 'dashboard';
 $baseUrl = $_SERVER['PHP_SELF'];
 
+// --- 1. RÉCUPÉRATION DE L'UTILISATEUR ---
 $user = null;
 if (!empty($_SESSION['prof_id'])) {
     try {
@@ -51,7 +53,7 @@ if (!empty($_SESSION['prof_id'])) {
 }
 
 // --- 2. VIGILE DE SÉCURITÉ (RBAC) ---
-// Liste des pages réservées uniquement aux administrateurs
+// Liste des pages réservées uniquement aux administrateurs (Matières retirées)
 $pagesAdmin = [
     'departements',
     'batiments',
@@ -59,7 +61,6 @@ $pagesAdmin = [
 ];
 
 if (in_array($page, $pagesAdmin)) {
-    // Si l'utilisateur n'est pas connecté OU n'est pas admin (admin != 1)
     if (!$user || $user['admin'] != 1) {
         header('Location: ' . $baseUrl . '?page=dashboard');
         exit;
@@ -73,7 +74,6 @@ switch ($page) {
         echo $twig->render('pages/dashboard.html.twig', [
             'title' => 'Tableau de bord',
             'stats' => [
-                'matieres' => 24,
                 'enseignants' => 18,
                 'salles' => 12,
                 'promotions' => 6
@@ -108,14 +108,12 @@ switch ($page) {
                         header('Location: index.php?page=dashboard');
                         exit;
                     }
-
                     $error = 'Identifiants incorrects.';
                 } catch (PDOException $e) {
-                    $error = 'Erreur de connexion, réessayez ultérieurement : ' . $e->getMessage();
+                    $error = 'Erreur de connexion : ' . $e->getMessage();
                 }
             }
         }
-
         echo $twig->render('pages/login.html.twig', [
             'title' => 'Connexion',
             'error' => $error,
@@ -152,7 +150,6 @@ switch ($page) {
                         $nextId = (int) $nextIdStmt->fetchColumn();
                         $hash = password_hash($password, PASSWORD_DEFAULT);
 
-                        // admin = 0 par défaut pour les nouveaux inscrits
                         $stmt = $pdo->prepare('INSERT INTO enseignant (id_ens, nom_ens, prenom_ens, sexe, login, pass, admin) VALUES (:id_ens, :nom, :prenom, :sexe, :login, :password, 0)');
                         $stmt->execute([
                             'id_ens' => $nextId,
@@ -171,7 +168,6 @@ switch ($page) {
                 }
             }
         }
-
         echo $twig->render('pages/register.html.twig', [
             'title' => 'Création de compte',
             'error' => $error,
@@ -188,7 +184,6 @@ switch ($page) {
             header('Location: ' . $baseUrl . '?page=login');
             exit;
         }
-
         echo $twig->render('pages/profile.html.twig', [
             'title' => 'Profil',
             'user' => $user,
@@ -203,7 +198,38 @@ switch ($page) {
         exit;
 
     case 'departements':
+
         $departementDAO = new DepartementDAO($pdo);
+
+        // --- ACTION : AJOUTER ---
+        if (isset($_GET['action']) && $_GET['action'] === 'ajouter' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+            $nom_dpt = trim($_POST['nom_dpt'] ?? '');
+            if ($nom_dpt) {
+                $nouveauDpt = new Departement(0, $nom_dpt);
+                $departementDAO->create($nouveauDpt);
+            }
+            header('Location: index.php?page=departements');
+            exit;
+        }
+
+        // --- ACTION : MODIFIER ---
+        if (isset($_GET['action']) && $_GET['action'] === 'modifier' && isset($_GET['id']) && $_SERVER['REQUEST_METHOD'] === 'POST') {
+            $nom_dpt = trim($_POST['nom_dpt'] ?? '');
+            if ($nom_dpt) {
+                $dptUpdate = new Departement((int) $_GET['id'], $nom_dpt);
+                $departementDAO->update($dptUpdate);
+            }
+            header('Location: index.php?page=departements');
+            exit;
+        }
+
+        // --- ACTION : SUPPRIMER ---
+        if (isset($_GET['action']) && $_GET['action'] === 'supprimer' && isset($_GET['id'])) {
+            $departementDAO->delete((int) $_GET['id']);
+            header('Location: index.php?page=departements');
+            exit;
+        }
+
         echo $twig->render('pages/departements.html.twig', [
             'title' => 'Départements',
             'departements' => $departementDAO->getAll(),
@@ -212,7 +238,6 @@ switch ($page) {
         break;
 
     case 'batiments':
-
         $batimentDAO = new BatimentDAO($pdo);
 
         // --- ACTION : AJOUTER ---
@@ -221,7 +246,6 @@ switch ($page) {
             $ad_bat = trim($_POST['ad_bat'] ?? '');
 
             if ($nom_bat && $ad_bat) {
-                // On crée un nouvel objet (ID à 0, la BDD mettra le vrai ID)
                 $nouveauBatiment = new Batiment(0, $nom_bat, $ad_bat);
                 $batimentDAO->create($nouveauBatiment);
             }
@@ -260,7 +284,6 @@ switch ($page) {
     case 'promotions':
         $promotionDAO = new PromotionDAO($pdo);
         $listePromos = $promotionDAO->getAll();
-
         echo $twig->render('pages/promotions.html.twig', [
             'title' => 'Promotions',
             'promotions' => $listePromos,
@@ -298,69 +321,54 @@ switch ($page) {
         ]);
         break;
 
-    case 'generer_placement':
-        // On récupère les informations de l'URL
-        $id_devoir = (int) ($_GET['devoir'] ?? 0);
-        $id_groupe = (int) ($_GET['groupe'] ?? 0);
-        $id_salle = (int) ($_GET['salle'] ?? 0);
+   case 'generer_placement':
+        $id_devoir = (int)($_GET['devoir'] ?? 0);
+        $id_groupe = (int)($_GET['groupe'] ?? 0);
+        $id_salle = (int)($_GET['salle'] ?? 0);
 
-        // Sécurité : on vérifie qu'on a bien tout
         if (!$id_devoir || !$id_groupe || !$id_salle) {
-            die("Erreur : Paramètres manquants pour le placement.");
+            die("Erreur : Paramètres manquants.");
         }
 
-        try {
-            // On commence une "Transaction" (si une erreur arrive pendant la boucle, on annule tout)
-            $pdo->beginTransaction();
+        // 1. Récupération des infos du devoir pour l'affichage
+        $stmtDev = $pdo->prepare("SELECT nom_devoir FROM devoir WHERE id_devoir = :id");
+        $stmtDev->execute(['id' => $id_devoir]);
+        $devoir = $stmtDev->fetch(PDO::FETCH_ASSOC);
 
-            // ÉTAPE 1 : Récupérer les ID des étudiants de ce groupe
-            $stmtEtu = $pdo->prepare("SELECT id_etudiant FROM etudiant WHERE id_groupe = :id_groupe");
-            $stmtEtu->execute(['id_groupe' => $id_groupe]);
-            $etudiants = $stmtEtu->fetchAll(PDO::FETCH_COLUMN); // FETCH_COLUMN crée un tableau simple [1, 2, 3...]
+        // 2. Récupération des étudiants du groupe
+        $stmtEtu = $pdo->prepare("SELECT nom_etudiant, prenom_etudiant FROM etudiant WHERE id_groupe = :id_groupe AND est_actif = 1");
+        $stmtEtu->execute(['id_groupe' => $id_groupe]);
+        $etudiants = $stmtEtu->fetchAll(PDO::FETCH_ASSOC);
 
-            // ÉTAPE 2 : Récupérer les ID des sièges de cette salle
-            $stmtSiege = $pdo->prepare("SELECT id_siege FROM siege WHERE id_salle = :id_salle");
-            $stmtSiege->execute(['id_salle' => $id_salle]);
-            $sieges = $stmtSiege->fetchAll(PDO::FETCH_COLUMN);
+        // 3. Récupération des sièges
+        $stmtSiege = $pdo->prepare("SELECT id_siege, coord_x, coord_y FROM siege WHERE id_salle = :id_salle ORDER BY coord_y, coord_x");
+        $stmtSiege->execute(['id_salle' => $id_salle]);
+        $sieges = $stmtSiege->fetchAll(PDO::FETCH_ASSOC);
 
-            // ÉTAPE 3 : Vérifier la capacité
-            $nbEtudiants = count($etudiants);
-            $nbSieges = count($sieges);
-
-            if ($nbEtudiants > $nbSieges) {
-                throw new Exception("Impossible : Pas assez de places ($nbSieges sièges) pour les étudiants ($nbEtudiants étudiants).");
-            }
-
-            // (Optionnel) Nettoyer les anciens placements pour cet examen pour éviter les doublons
-            $stmtClean = $pdo->prepare("DELETE FROM placement WHERE id_devoir = :id_devoir");
-            $stmtClean->execute(['id_devoir' => $id_devoir]);
-
-            // ÉTAPE 4 : LA MAGIE DU PLACEMENT ALÉATOIRE ✨
-            shuffle($etudiants); // On mélange le tableau des étudiants au hasard !
-
-            // On prépare la requête d'insertion dans la table 'placement'
-            $stmtInsert = $pdo->prepare("INSERT INTO placement (id_devoir, id_etudiant, id_siege) VALUES (:id_devoir, :id_etudiant, :id_siege)");
-
-            // On fait une boucle : on prend chaque étudiant et on lui donne une chaise
-            foreach ($etudiants as $index => $id_etudiant) {
-                $id_siege = $sieges[$index]; // L'étudiant 0 prend le siège 0, l'étudiant 1 prend le siège 1...
-
-                $stmtInsert->execute([
-                    'id_devoir' => $id_devoir,
-                    'id_etudiant' => $id_etudiant,
-                    'id_siege' => $id_siege
-                ]);
-            }
-
-            $pdo->commit();
-
-            header("Location: index.php?page=placement&success=1");
-            exit;
-
-        } catch (Exception $e) {
-            $pdo->rollBack();
-            die("Erreur de placement : " . $e->getMessage());
+        // 4. Vérification de la capacité
+        if (count($etudiants) > count($sieges)) {
+            die("Erreur : Pas assez de sièges (" . count($sieges) . ") pour les étudiants (" . count($etudiants) . ").");
         }
+
+        // 5. ALGORITHME EN DIRECT (Mélange)
+        shuffle($etudiants);
+
+        // On crée un tableau associatif étudiant => siège pour Twig
+        $resultatPlacement = [];
+        foreach ($etudiants as $index => $etu) {
+            $resultatPlacement[] = [
+                'etudiant' => $etu['prenom_etudiant'] . " " . $etu['nom_etudiant'],
+                'siege'    => $sieges[$index] // contient coord_x et coord_y
+            ];
+        }
+
+        // 6. Affichage direct du résultat
+        echo $twig->render('pages/resultat_placement.html.twig', [
+            'title' => 'Résultat du placement',
+            'devoir' => $devoir,
+            'placements' => $resultatPlacement,
+            'user' => $user
+        ]);
         break;
 
     default:
