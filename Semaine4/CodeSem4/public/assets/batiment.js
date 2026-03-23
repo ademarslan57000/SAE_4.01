@@ -1,32 +1,48 @@
-function toggleEditBat(id, showEdit) {
-  const viewNom = document.getElementById("view_nom_" + id);
-  const editNom = document.getElementById("edit_nom_" + id);
-  const viewAd = document.getElementById("view_ad_" + id);
-  const editAd = document.getElementById("edit_ad_" + id);
-  const btnView = document.getElementById("btn_view_" + id);
-  const btnEdit = document.getElementById("btn_edit_" + id);
+function toggleEditBat(id, isEditing) {
+  document
+    .getElementById("view_nom_" + id)
+    .classList.toggle("hidden", isEditing);
+  document
+    .getElementById("view_ad_" + id)
+    .classList.toggle("hidden", isEditing);
 
-  if (!viewNom || !editNom) return;
+  let inputNom = document.getElementById("edit_nom_" + id);
+  let inputAd = document.getElementById("edit_ad_" + id);
 
-  if (showEdit) {
-    viewNom.classList.add("hidden");
-    viewAd.classList.add("hidden");
-    btnView.classList.add("hidden");
-    btnView.classList.remove("flex");
+  inputNom.classList.toggle("hidden", !isEditing);
+  inputAd.classList.toggle("hidden", !isEditing);
 
-    editNom.classList.remove("hidden");
-    editAd.classList.remove("hidden");
-    btnEdit.classList.remove("hidden");
-    btnEdit.classList.add("flex");
+  document
+    .getElementById("btn_view_" + id)
+    .classList.toggle("hidden", isEditing);
+  document
+    .getElementById("btn_edit_" + id)
+    .classList.toggle("hidden", !isEditing);
+
+  if (isEditing) {
+    inputNom.focus();
   } else {
-    viewNom.classList.remove("hidden");
-    viewAd.classList.remove("hidden");
-    btnView.classList.remove("hidden");
-    btnView.classList.add("flex");
-
-    editNom.classList.add("hidden");
-    editAd.classList.add("hidden");
-    btnEdit.classList.add("hidden");
-    btnEdit.classList.remove("flex");
+    inputNom.value = inputNom.defaultValue;
+    inputAd.value = inputAd.defaultValue;
   }
 }
+
+document.addEventListener("keydown", function (event) {
+  if (event.key === "Escape") {
+    let openEdits = document.querySelectorAll('[id^="btn_edit_"]:not(.hidden)');
+    openEdits.forEach(function (editDiv) {
+      let id = editDiv.id.replace("btn_edit_", "");
+      toggleEditBat(id, false);
+    });
+
+    let activeElement = document.activeElement;
+    let newNomInput = document.getElementById("new_nom");
+    let newAdInput = document.getElementById("new_ad");
+
+    if (activeElement === newNomInput || activeElement === newAdInput) {
+      if (newNomInput) newNomInput.value = "";
+      if (newAdInput) newAdInput.value = "";
+      activeElement.blur();
+    }
+  }
+});

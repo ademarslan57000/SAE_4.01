@@ -50,47 +50,51 @@
 
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
     <div>
-        <h3 class="text-lg font-bold text-slate-800 mb-4">Activite recente</h3>
-        <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-            <div class="divide-y divide-slate-100">
-                
-                <div class="flex items-center gap-4 p-4">
-                    <div class="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center">
-                        <i class="fa-solid fa-border-all text-slate-500"></i>
-                    </div>
-                    <div class="flex-1 min-w-0">
-                        <h4 class="font-medium text-slate-800 truncate">Placement cree</h4>
-                        <p class="text-slate-500 text-xs truncate">Mathematiques - L2 Info - Amphi A</p>
-                    </div>
-                    <span class="text-slate-400 text-xs whitespace-nowrap">Il y a 2h</span>
-                </div>
-                
-                <div class="flex items-center gap-4 p-4">
-                    <div class="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center">
-                        <i class="fa-solid fa-door-open text-slate-500"></i>
-                    </div>
-                    <div class="flex-1 min-w-0">
-                        <h4 class="font-medium text-slate-800 truncate">Salle ajoutee</h4>
-                        <p class="text-slate-500 text-xs truncate">Salle TD-12 - Batiment B</p>
-                    </div>
-                    <span class="text-slate-400 text-xs whitespace-nowrap">Il y a 5h</span>
-                </div>
-                
-                <div class="flex items-center gap-4 p-4">
-                    <div class="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center">
-                        <i class="fa-solid fa-graduation-cap text-slate-500"></i>
-                    </div>
-                    <div class="flex-1 min-w-0">
-                        <h4 class="font-medium text-slate-800 truncate">Promotion mise a jour</h4>
-                        <p class="text-slate-500 text-xs truncate">L3 Informatique - 45 etudiants</p>
-                    </div>
-                    <span class="text-slate-400 text-xs whitespace-nowrap">Il y a 2j</span>
-                </div>
-                
-            </div>
-        </div>
+    <h3 class="text-lg font-bold text-slate-800 mb-4">Activité récente</h3>
+    <div id="liste-activites" class="bg-white border border-slate-100 rounded-2xl p-2 shadow-sm">
+        <div class="p-4 text-slate-400 text-sm text-center">Chargement des activités...</div>
     </div>
+</div>
     
 </div>
 
+<script>
+function chargerActivites() {
+    fetch('index.php?page=api_activites')
+        .then(response => response.json())
+        .then(data => {
+            const container = document.getElementById('liste-activites');
+            container.innerHTML = '';
+
+            data.forEach(act => {
+    const titrePropre = act.titre.trim() === "" ? "Examen sans nom" : act.titre;
+    
+    container.innerHTML += `
+        <div class="flex items-center justify-between p-4 hover:bg-slate-50 transition-all border-b border-slate-50 last:border-0 group">
+            <div class="flex items-center gap-4">
+                <div class="w-10 h-10 bg-indigo-50 text-indigo-500 rounded-xl flex items-center justify-center group-hover:bg-indigo-500 group-hover:text-white transition-colors">
+                    <i class="fa-solid fa-calendar-check"></i>
+                </div>
+                <div>
+                    <p class="font-bold text-sm text-slate-800">${titrePropre}</p>
+                    <p class="text-xs text-slate-400">Planifié pour le ${act.date_fr}</p>
+                </div>
+            </div>
+            <div class="flex flex-col items-end gap-1">
+                <span class="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">DEV-${act.id_devoir}</span>
+                <span class="text-[9px] text-emerald-500 font-medium">Nouveau</span>
+            </div>
+        </div>
+    `;
+        });
+    });
+}
+
+
+chargerActivites();
+
+setInterval(chargerActivites, 10000);
+</script>
+
 {% endblock %}
+

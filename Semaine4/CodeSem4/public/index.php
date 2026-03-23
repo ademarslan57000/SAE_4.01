@@ -711,6 +711,23 @@ switch ($page) {
             'user' => $user
         ]);
         break;
+    
+    case 'api_activites':
+        $stmt = $pdo->query("
+            SELECT 
+                nom_devoir as titre, 
+                DATE_FORMAT(date_devoir, '%d/%m/%Y') as date_fr,
+                id_devoir 
+            FROM devoir 
+            WHERE date_devoir IS NOT NULL AND date_devoir != '0000-00-00'
+            ORDER BY id_devoir DESC 
+            LIMIT 5
+        ");
+        $activites = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        header('Content-Type: application/json');
+        echo json_encode($activites);
+        exit;
 
     case 'edit_profile':
         if (!$user) {
@@ -779,6 +796,7 @@ switch ($page) {
                 }
             }
         }
+        
 
         echo $twig->render('pages/edit_profile.html.twig', [
             'title' => 'Modifier mon profil',

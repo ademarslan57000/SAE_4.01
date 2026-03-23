@@ -54,7 +54,6 @@
                 
                 {% for promo in promotions %}
                 
-                {# Formulaire caché pour l'édition #}
                 <form id="form_edit_promo_{{ promo.getIdPromo }}" method="POST" action="index.php?page=promotions&action=modifier&id={{ promo.getIdPromo }}"></form>
 
                 <tr class="hover:bg-slate-50 transition-colors group">

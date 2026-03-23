@@ -1,26 +1,38 @@
-function toggleEditDpt(id, showEdit) {
-  const viewNom = document.getElementById("view_nom_" + id);
-  const editNom = document.getElementById("edit_nom_" + id);
-  const btnView = document.getElementById("btn_view_" + id);
-  const btnEdit = document.getElementById("btn_edit_" + id);
+function toggleEditDpt(id, isEditing) {
+  document
+    .getElementById("view_nom_" + id)
+    .classList.toggle("hidden", isEditing);
 
-  if (!viewNom || !editNom) return;
+  let inputNom = document.getElementById("edit_nom_" + id);
+  inputNom.classList.toggle("hidden", !isEditing);
 
-  if (showEdit) {
-    viewNom.classList.add("hidden");
-    btnView.classList.add("hidden");
-    btnView.classList.remove("flex");
+  document
+    .getElementById("btn_view_" + id)
+    .classList.toggle("hidden", isEditing);
+  document
+    .getElementById("btn_edit_" + id)
+    .classList.toggle("hidden", !isEditing);
 
-    editNom.classList.remove("hidden");
-    btnEdit.classList.remove("hidden");
-    btnEdit.classList.add("flex");
+  if (isEditing) {
+    inputNom.focus();
   } else {
-    viewNom.classList.remove("hidden");
-    btnView.classList.remove("hidden");
-    btnView.classList.add("flex");
-
-    editNom.classList.add("hidden");
-    btnEdit.classList.add("hidden");
-    btnEdit.classList.remove("flex");
+    inputNom.value = inputNom.defaultValue;
   }
 }
+
+document.addEventListener("keydown", function (event) {
+  if (event.key === "Escape") {
+    let openEdits = document.querySelectorAll('[id^="btn_edit_"]:not(.hidden)');
+    openEdits.forEach(function (editDiv) {
+      let id = editDiv.id.replace("btn_edit_", "");
+      toggleEditDpt(id, false);
+    });
+
+    let activeElement = document.activeElement;
+    let newNomInput = document.getElementById("new_nom");
+    if (activeElement === newNomInput) {
+      newNomInput.value = "";
+      activeElement.blur();
+    }
+  }
+});
