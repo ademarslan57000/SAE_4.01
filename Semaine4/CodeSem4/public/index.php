@@ -717,10 +717,12 @@ switch ($page) {
             SELECT 
                 nom_devoir as titre, 
                 DATE_FORMAT(date_devoir, '%d/%m/%Y') as date_fr,
-                id_devoir 
+                id_devoir,
+                date_devoir
             FROM devoir 
-            WHERE date_devoir IS NOT NULL AND date_devoir != '0000-00-00'
-            ORDER BY id_devoir DESC 
+            WHERE date_devoir IS NOT NULL 
+              AND date_devoir != '0000-00-00'
+            ORDER BY ABS(DATEDIFF(date_devoir, NOW())) ASC
             LIMIT 5
         ");
         $activites = $stmt->fetchAll(PDO::FETCH_ASSOC);
