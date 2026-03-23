@@ -55,7 +55,7 @@ if (!empty($_SESSION['prof_id'])) {
 $pagesAdmin = [
     'departements',
     'batiments',
-    'promotions',
+    'promotions'
 ];
 
 if (in_array($page, $pagesAdmin)) {
