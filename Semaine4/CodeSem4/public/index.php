@@ -125,7 +125,7 @@ switch ($page) {
         break;
 
     case 'register':
-        $errors = []; // On utilise désormais un tableau pour cibler les erreurs
+        $errors = [];
         $success = null;
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -238,7 +238,7 @@ switch ($page) {
                     $nouveauDpt = new Departement(0, $nom_dpt);
                     $departementDAO->create($nouveauDpt);
 
-                    header('Location: index.php?page=departements');
+                    header('Location: index.php?page=departements&success=Département ajouté avec succès !');
                     exit;
                 } else {
                     header('Location: index.php?page=departements&erreur=doublon');
@@ -254,14 +254,14 @@ switch ($page) {
                 $dptUpdate = new Departement((int) $_GET['id'], $nom_dpt);
                 $departementDAO->update($dptUpdate);
             }
-            header('Location: index.php?page=departements');
+            header('Location: index.php?page=departements&success=Département modifié avec succès !');
             exit;
         }
 
         // --- ACTION : SUPPRIMER ---
         if (isset($_GET['action']) && $_GET['action'] === 'supprimer' && isset($_GET['id'])) {
             $departementDAO->delete((int) $_GET['id']);
-            header('Location: index.php?page=departements');
+            header('Location: index.php?page=departements&success=Département supprimé avec succès !');
             exit;
         }
 
@@ -304,7 +304,7 @@ switch ($page) {
                     $nouveauBat = new Batiment(0, $nom_bat, $ad_bat);
                     $batimentDAO->create($nouveauBat);
 
-                    header('Location: index.php?page=batiments');
+                    header('Location: index.php?page=batiments&success=Bâtiment ajouté avec succès !');
                     exit;
                 } else {
                     header('Location: index.php?page=batiments&erreur=doublon');
@@ -325,14 +325,14 @@ switch ($page) {
                 $batimentUpdate = new Batiment((int) $_GET['id'], $nom_bat, $ad_bat);
                 $batimentDAO->update($batimentUpdate);
             }
-            header('Location: index.php?page=batiments');
+            header('Location: index.php?page=batiments&success=Bâtiment modifié avec succès !');
             exit;
         }
 
         // --- ACTION : SUPPRIMER ---
         if (isset($_GET['action']) && $_GET['action'] === 'supprimer' && isset($_GET['id'])) {
             $batimentDAO->delete((int) $_GET['id']);
-            header('Location: index.php?page=batiments');
+            header('Location: index.php?page=batiments&success=Bâtiment supprimé avec succès !');
             exit;
         }
 
@@ -353,7 +353,7 @@ switch ($page) {
             if ($_GET['erreur'] === 'doublon') {
                 $erreur = "Cette promotion existe déjà pour cette année !";
             } elseif ($_GET['erreur'] === 'annee_invalide') {
-                $erreur = "L'année doit être strictement supérieure à 2020 !";
+                $erreur = "L'année doit être strictement supérieure à 2020 ou infèrieure à 2100!";
             } elseif ($_GET['erreur'] === 'trop_long') {
                 $erreur = "Le nom ne doit pas dépasser 30 caractères !";
             }
@@ -380,7 +380,7 @@ switch ($page) {
                 if ($stmtCheck->fetchColumn() == 0) {
                     $nouvellePromo = new Promotion(0, $nom_promo, $annee, $id_dpt);
                     $promotionDAO->create($nouvellePromo);
-                    header('Location: index.php?page=promotions');
+                    header('Location: index.php?page=promotions&success=Promotion ajoutée avec succès !');
                     exit;
                 } else {
                     header('Location: index.php?page=promotions&erreur=doublon');
@@ -409,14 +409,14 @@ switch ($page) {
                     $promotionDAO->update($promoUpdate);
                 }
             }
-            header('Location: index.php?page=promotions');
+            header('Location: index.php?page=promotions&success=Promotion modifiée avec succès !');
             exit;
         }
 
         // --- ACTION : SUPPRIMER ---
         if (isset($_GET['action']) && $_GET['action'] === 'supprimer' && isset($_GET['id'])) {
             $promotionDAO->delete((int) $_GET['id']);
-            header('Location: index.php?page=promotions');
+            header('Location: index.php?page=promotions&success=Promotion supprimée avec succès !');
             exit;
         }
 
@@ -711,7 +711,7 @@ switch ($page) {
             'user' => $user
         ]);
         break;
-    
+
     case 'api_activites':
         $stmt = $pdo->query("
             SELECT 
@@ -790,7 +790,7 @@ switch ($page) {
                         $_SESSION['prof_prenom'] = $prenom;
                         $_SESSION['prof_login'] = $login;
 
-                        header('Location: index.php?page=profile&success=1');
+                        header('Location: index.php?page=profile&success=Profil mis à jour avec succès !');
                         exit;
                     }
                 } catch (PDOException $e) {
@@ -798,7 +798,7 @@ switch ($page) {
                 }
             }
         }
-        
+
 
         echo $twig->render('pages/edit_profile.html.twig', [
             'title' => 'Modifier mon profil',

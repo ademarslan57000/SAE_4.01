@@ -119,6 +119,47 @@
         
     </div>
 
-    <script src="assets/dashboard.js"></script>
+    <div id="custom-delete-modal" class="fixed inset-0 z-50 hidden items-center justify-center">
+    <div class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity" onclick="closeDeleteModal()"></div>
+    
+    <div class="bg-white rounded-2xl p-6 w-full max-w-sm mx-4 relative z-10 shadow-xl transform transition-all scale-95 opacity-0 duration-200" id="delete-modal-content">
+        <div class="flex flex-col items-center text-center">
+            
+            <div class="w-14 h-14 bg-red-50 text-red-500 rounded-full flex items-center justify-center mb-4 text-2xl shadow-inner">
+                <i class="fa-solid fa-trash-can"></i>
+            </div>
+            
+            <h3 class="text-lg font-bold text-slate-800 mb-2">Confirmer la suppression</h3>
+            <p class="text-sm text-slate-500 mb-6" id="delete-modal-message">
+                Êtes-vous sûr de vouloir supprimer cet élément ?
+            </p>
+            
+            <div class="flex items-center justify-center gap-3 w-full">
+                <button onclick="closeDeleteModal()" class="w-1/2 px-4 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-all">
+                    Annuler
+                </button>
+                <a href="#" id="delete-modal-btn" class="w-1/2 px-4 py-2.5 text-sm font-medium text-white bg-red-500 rounded-xl hover:bg-red-600 transition-all shadow-sm">
+                    Oui, supprimer
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toast-success" class="fixed top-6 left-1/2 transform -translate-x-1/2 z-[100] hidden items-center w-full max-w-sm p-4 text-emerald-800 bg-emerald-50 border border-emerald-300 rounded-2xl shadow-xl transition-all duration-500 -translate-y-10 opacity-0">
+    <div class="inline-flex items-center justify-center flex-shrink-0 w-10 h-10 text-emerald-600 bg-emerald-100 rounded-xl shadow-inner">
+        <i class="fa-solid fa-check text-xl"></i>
+    </div>
+    <div class="ml-4 text-sm font-medium leading-tight" id="toast-success-message">
+        Action réalisée avec succès !
+    </div>
+    
+    <button type="button" onclick="closeToast()" class="ml-auto -mx-1.5 -my-1.5 bg-emerald-50 text-emerald-500 rounded-xl focus:ring-2 focus:ring-emerald-400 p-1.5 hover:bg-emerald-100 inline-flex h-8 w-8 items-center justify-center transition-all">
+        <span class="sr-only">Fermer</span>
+        <i class="fa-solid fa-xmark"></i>
+    </button>
+</div>
+
+    <script src="assets/base.js"></script>
 </body>
 </html>

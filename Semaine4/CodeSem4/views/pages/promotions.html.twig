@@ -79,9 +79,12 @@
                                 <button type="button" onclick="toggleEditPromo({{ promo.getIdPromo }}, true)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-[#0ea5e9] text-slate-500 hover:text-white flex items-center justify-center transition-all">
                                     <i class="fa-solid fa-pen text-sm"></i>
                                 </button>
-                                <a href="index.php?page=promotions&action=supprimer&id={{ promo.getIdPromo }}" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-red-500 text-slate-500 hover:text-white flex items-center justify-center transition-all" onclick="return confirm('Supprimer cette promotion ?')">
-                                    <i class="fa-solid fa-trash text-sm"></i>
-                                </a>
+                                <button type="button" 
+                                    onclick="openDeleteModal('index.php?page=promotions&action=supprimer&id={{ promo.getIdPromo }}', 'la promotion {{ promo.getNomPromo|escape('js') }}')" 
+                                    class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-red-500 text-slate-500 hover:text-white flex items-center justify-center transition-all" 
+                                    title="Supprimer">
+                                <i class="fa-solid fa-trash text-sm"></i>
+                                </button>
                             </div>
                             
                             <div id="btn_edit_promo_{{ promo.getIdPromo }}" class="hidden gap-2">
