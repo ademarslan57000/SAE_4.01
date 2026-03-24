@@ -34,6 +34,17 @@
             <label for="new_annee" class="block text-sm font-medium text-slate-700 mb-1">Année</label>
             <input type="number" id="new_annee" name="annee" value="2025" min="2021" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none">
         </div>
+        
+        <div class="flex-1 w-full">
+            <label for="new_dpt" class="block text-sm font-medium text-slate-700 mb-1">Département</label>
+            <select id="new_dpt" name="id_dpt" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none bg-white">
+                <option value="" disabled selected>Choisir...</option>
+                {% for dpt in departements %}
+                    <option value="{{ dpt.id_dpt }}">{{ dpt.nom_dpt }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
         <button type="submit" class="bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-medium px-6 py-2 rounded-lg transition-all w-full md:w-auto h-[42px]">
             <i class="fa-solid fa-plus"></i> Ajouter
         </button>
@@ -47,6 +58,7 @@
                 <tr class="bg-slate-50/50 border-b border-slate-100">
                     <th class="px-6 py-4 text-sm font-semibold text-slate-600">Promotion</th>
                     <th class="px-6 py-4 text-sm font-semibold text-slate-600">Année</th>
+                    <th class="px-6 py-4 text-sm font-semibold text-slate-600">Département</th>
                     <th class="px-6 py-4 text-sm font-semibold text-slate-600 text-right">Actions</th>
                 </tr>
             </thead>
@@ -54,44 +66,62 @@
                 
                 {% for promo in promotions %}
                 
-                <form id="form_edit_promo_{{ promo.getIdPromo }}" method="POST" action="index.php?page=promotions&action=modifier&id={{ promo.getIdPromo }}"></form>
+                <form id="form_edit_promo_{{ promo.getIdPromo() }}" method="POST" action="index.php?page=promotions&action=modifier&id={{ promo.getIdPromo() }}"></form>
 
                 <tr class="hover:bg-slate-50 transition-colors group">
                     
                     <td class="px-6 py-4">
-                        <span id="view_nom_promo_{{ promo.getIdPromo }}" class="font-bold text-slate-800">{{ promo.getNomPromo() }}</span>
-                        <input form="form_edit_promo_{{ promo.getIdPromo }}" type="text" name="nom_promo" id="edit_nom_promo_{{ promo.getIdPromo }}" value="{{ promo.getNomPromo() }}" min="2021" required class="hidden w-full max-w-xs px-3 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none text-sm">
+                        <span id="view_nom_promo_{{ promo.getIdPromo() }}" class="font-bold text-slate-800">{{ promo.getNomPromo() }}</span>
+                        <input form="form_edit_promo_{{ promo.getIdPromo() }}" type="text" name="nom_promo" id="edit_nom_promo_{{ promo.getIdPromo() }}" value="{{ promo.getNomPromo() }}" required class="hidden w-full max-w-xs px-3 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none text-sm">
                     </td>
                     
                     <td class="px-6 py-4">
-                        <span id="view_annee_promo_{{ promo.getIdPromo }}" class="text-slate-500 font-medium">{{ promo.getAnnee() }}</span>
-                        <input form="form_edit_promo_{{ promo.getIdPromo }}" type="number" name="annee" id="edit_annee_promo_{{ promo.getIdPromo }}" value="{{ promo.getAnnee() }}" min="2021" required class="hidden w-24 px-3 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none text-sm">
+                        <span id="view_annee_promo_{{ promo.getIdPromo() }}" class="text-slate-500 font-medium">{{ promo.getAnnee() }}</span>
+                        <input form="form_edit_promo_{{ promo.getIdPromo() }}" type="number" name="annee" id="edit_annee_promo_{{ promo.getIdPromo() }}" value="{{ promo.getAnnee() }}" min="2021" required class="hidden w-24 px-3 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none text-sm">
+                    </td>
+
+                    <td class="px-6 py-4">
+                        <span id="view_dpt_promo_{{ promo.getIdPromo() }}" class="text-slate-500 font-medium bg-slate-100 px-2 py-1 rounded">
+                            {% for dpt in departements %}
+                                {% if dpt.id_dpt == promo.getIdDpt() %}
+                                    {{ dpt.nom_dpt }}
+                                {% endif %}
+                            {% endfor %}
+                        </span>
+                        
+                        <select form="form_edit_promo_{{ promo.getIdPromo() }}" name="id_dpt" id="edit_dpt_promo_{{ promo.getIdPromo() }}" required class="hidden w-full px-3 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none text-sm bg-white">
+                            {% for dpt in departements %}
+                                <option value="{{ dpt.id_dpt }}" {% if dpt.id_dpt == promo.getIdDpt() %}selected{% endif %}>
+                                    {{ dpt.nom_dpt }}
+                                </option>
+                            {% endfor %}
+                        </select>
                     </td>
                     
                     <td class="px-6 py-4">
                         <div class="flex items-center justify-end gap-2">
-                            <a href="index.php?page=voir_groupes&id={{ promo.getIdPromo }}" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-indigo-500 text-slate-500 hover:text-white flex items-center justify-center transition-all" title="Groupes">
+                            <a href="index.php?page=voir_groupes&id={{ promo.getIdPromo() }}" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-indigo-500 text-slate-500 hover:text-white flex items-center justify-center transition-all" title="Groupes">
                                 <i class="fa-solid fa-users text-xs"></i>
                             </a>
                             <div class="w-px h-6 bg-slate-200 mx-1"></div>
                             
-                            <div id="btn_view_promo_{{ promo.getIdPromo }}" class="flex gap-2">
-                                <button type="button" onclick="toggleEditPromo({{ promo.getIdPromo }}, true)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-[#0ea5e9] text-slate-500 hover:text-white flex items-center justify-center transition-all">
+                            <div id="btn_view_promo_{{ promo.getIdPromo() }}" class="flex gap-2">
+                                <button type="button" onclick="toggleEditPromo({{ promo.getIdPromo() }}, true)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-[#0ea5e9] text-slate-500 hover:text-white flex items-center justify-center transition-all">
                                     <i class="fa-solid fa-pen text-sm"></i>
                                 </button>
                                 <button type="button" 
-                                    onclick="openDeleteModal('index.php?page=promotions&action=supprimer&id={{ promo.getIdPromo }}', 'la promotion {{ promo.getNomPromo|escape('js') }}')" 
+                                    onclick="openDeleteModal('index.php?page=promotions&action=supprimer&id={{ promo.getIdPromo() }}', 'la promotion {{ promo.getNomPromo()|escape('js') }}')" 
                                     class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-red-500 text-slate-500 hover:text-white flex items-center justify-center transition-all" 
                                     title="Supprimer">
                                 <i class="fa-solid fa-trash text-sm"></i>
                                 </button>
                             </div>
                             
-                            <div id="btn_edit_promo_{{ promo.getIdPromo }}" class="hidden gap-2">
-                                <button form="form_edit_promo_{{ promo.getIdPromo }}" type="submit" class="w-8 h-8 rounded-lg bg-green-100 hover:bg-green-500 text-green-600 hover:text-white flex items-center justify-center transition-all">
+                            <div id="btn_edit_promo_{{ promo.getIdPromo() }}" class="hidden gap-2">
+                                <button form="form_edit_promo_{{ promo.getIdPromo() }}" type="submit" class="w-8 h-8 rounded-lg bg-green-100 hover:bg-green-500 text-green-600 hover:text-white flex items-center justify-center transition-all">
                                     <i class="fa-solid fa-check text-sm"></i>
                                 </button>
-                                <button type="button" onclick="toggleEditPromo({{ promo.getIdPromo }}, false)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-500 text-slate-500 hover:text-white flex items-center justify-center transition-all">
+                                <button type="button" onclick="toggleEditPromo({{ promo.getIdPromo() }}, false)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-500 text-slate-500 hover:text-white flex items-center justify-center transition-all">
                                     <i class="fa-solid fa-xmark text-sm"></i>
                                 </button>
                             </div>
@@ -100,7 +130,7 @@
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="3" class="px-6 py-12 text-center text-slate-400">
+                    <td colspan="4" class="px-6 py-12 text-center text-slate-400">
                         <i class="fa-solid fa-graduation-cap text-4xl mb-3 block opacity-20"></i>
                         Aucune promotion trouvée.
                     </td>

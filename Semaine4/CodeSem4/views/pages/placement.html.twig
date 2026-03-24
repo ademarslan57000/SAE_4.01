@@ -1,83 +1,55 @@
 {% extends 'layout/base.html.twig' %}
 
-{% block title %}Placement - IUT de Metz{% endblock %}
-{% block header_title %}Tableau de bord des placements{% endblock %}
+{% block title %}Créer un examen - IUT de Metz{% endblock %}
+{% block header_title %}Nouveau Placement{% endblock %}
 
 {% block content %}
-<div class="space-y-8">
-
-    <div class="bg-slate-900 rounded-2xl p-8 md:p-10 relative overflow-hidden shadow-lg">
-        <div class="absolute -right-10 -top-10 w-64 h-64 rounded-full border border-slate-700/50"></div>
-        <div class="absolute right-20 -bottom-20 w-48 h-48 rounded-full border border-slate-700/50"></div>
-        
-        <div class="relative z-10 max-w-2xl">
-            <h2 class="text-2xl md:text-3xl font-bold text-white mb-3">Bienvenue sur Placement</h2>
-            <p class="text-slate-400 mb-8 text-sm md:text-base leading-relaxed">
-                Gérez vos examens, salles et enseignants depuis un seul tableau de bord. <br>
-                Lancez un placement aléatoire en quelques clics.
-            </p>
-            
-            <a href="index.php?page=nouveau_placement" class="inline-flex items-center gap-2 bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-medium px-6 py-3 rounded-xl transition-all shadow-lg shadow-[#0ea5e9]/25 hover:shadow-[#0ea5e9]/40">
-                <i class="fa-solid fa-wand-magic-sparkles"></i> Nouveau placement <i class="fa-solid fa-arrow-right ml-1"></i>
-            </a>
-        </div>
+<div class="max-w-2xl bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden p-8">
+    
+    <div class="mb-8 border-b border-slate-100 pb-6">
+        <h2 class="text-xl font-bold text-slate-800">Étape 1 : Informations de l'examen</h2>
+        <p class="text-slate-500 text-sm mt-1">Définissez la date, l'heure et la durée du devoir avant de sélectionner les étudiants.</p>
     </div>
 
-    <div>
-        <h3 class="text-lg font-bold text-slate-800 mb-4">Actions rapides</h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <form method="POST" action="index.php?page=placement">
+        <div class="space-y-6">
             
-            <a href="index.php?page=nouveau_placement" class="bg-white border border-slate-100 rounded-2xl p-6 hover:shadow-md hover:border-[#0ea5e9]/30 transition-all group flex flex-col items-start cursor-pointer">
-                <div class="w-12 h-12 bg-[#0ea5e9] rounded-xl text-white flex items-center justify-center text-xl mb-4 shadow-sm group-hover:scale-105 transition-transform">
-                    <i class="fa-solid fa-border-all"></i>
-                </div>
-                <h4 class="font-bold text-slate-800 mb-1">Lancer un placement</h4>
-                <p class="text-sm text-slate-500">Créer un placement aléatoire pour un contrôle ou un examen</p>
-            </a>
-
-            <a href="index.php?page=batiments" class="bg-white border border-slate-100 rounded-2xl p-6 hover:shadow-md hover:border-[#0ea5e9]/30 transition-all group flex flex-col items-start cursor-pointer">
-                <div class="w-12 h-12 bg-[#0ea5e9] rounded-xl text-white flex items-center justify-center text-xl mb-4 shadow-sm group-hover:scale-105 transition-transform">
-                    <i class="fa-solid fa-chair"></i>
-                </div>
-                <h4 class="font-bold text-slate-800 mb-1">Gérer les salles</h4>
-                <p class="text-sm text-slate-500">Configurer les plans de salle et la capacité des places</p>
-            </a>
-            
-        </div>
-    </div>
-
-    <div>
-        <h3 class="text-lg font-bold text-slate-800 mb-4">Activité récente</h3>
-        <div class="bg-white border border-slate-100 rounded-2xl p-2 shadow-sm">
-            
-            <div class="flex items-center justify-between p-4 hover:bg-slate-50 rounded-xl transition-colors">
-                <div class="flex items-center gap-4">
-                    <div class="w-10 h-10 bg-slate-100 text-slate-500 rounded-lg flex items-center justify-center">
-                        <i class="fa-solid fa-border-all"></i>
-                    </div>
-                    <div>
-                        <p class="font-bold text-sm text-slate-800">Placement créé</p>
-                        <p class="text-xs text-slate-500">Mathématiques - L2 Info - Amphi A</p>
-                    </div>
-                </div>
-                <span class="text-xs font-medium text-slate-400">Il y a 2h</span>
+            <div>
+                <label for="nom_devoir" class="block text-sm font-medium text-slate-700 mb-2">Nom de l'examen (Matière)</label>
+                <input type="text" id="nom_devoir" name="nom_devoir" required placeholder="Ex: Partiel Développement Web" 
+                       class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] focus:border-[#0ea5e9] outline-none transition-all">
             </div>
 
-            <div class="flex items-center justify-between p-4 hover:bg-slate-50 rounded-xl transition-colors border-t border-slate-50">
-                <div class="flex items-center gap-4">
-                    <div class="w-10 h-10 bg-slate-100 text-slate-500 rounded-lg flex items-center justify-center">
-                        <i class="fa-solid fa-chair"></i>
-                    </div>
-                    <div>
-                        <p class="font-bold text-sm text-slate-800">Salle ajoutée</p>
-                        <p class="text-xs text-slate-500">Salle TD-12 - Bâtiment B</p>
-                    </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div>
+                    <label for="date_devoir" class="block text-sm font-medium text-slate-700 mb-2">Date</label>
+                    <input type="date" id="date_devoir" name="date_devoir" required 
+                           class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] focus:border-[#0ea5e9] outline-none transition-all text-slate-700">
                 </div>
-                <span class="text-xs font-medium text-slate-400">Il y a 5h</span>
+
+                <div>
+                    <label for="heure_devoir" class="block text-sm font-medium text-slate-700 mb-2">Début du devoir</label>
+                    <input type="time" id="heure_devoir" name="heure_devoir" required 
+                           class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] focus:border-[#0ea5e9] outline-none transition-all text-slate-700">
+                </div>
+
+                <div>
+                    <label for="duree_devoir" class="block text-sm font-medium text-slate-700 mb-2">Durée</label>
+                    <input type="time" id="duree_devoir" name="duree_devoir" required value="02:00"
+                           class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] focus:border-[#0ea5e9] outline-none transition-all text-slate-700">
+                </div>
             </div>
 
+            <div class="flex items-center justify-end gap-4 pt-6 mt-8 border-t border-slate-100">
+                <a href="index.php?page=dashboard" class="px-5 py-2.5 text-sm font-medium text-slate-600 hover:text-slate-800 hover:bg-slate-50 rounded-xl transition-all">
+                    Annuler
+                </a>
+                <button type="submit" class="bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-medium px-6 py-2.5 rounded-xl transition-all shadow-md flex items-center gap-2">
+                    Continuer vers l'Étape 2 <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+            
         </div>
-    </div>
-
+    </form>
 </div>
 {% endblock %}

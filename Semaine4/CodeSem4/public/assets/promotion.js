@@ -6,6 +6,14 @@ function toggleEditPromo(id, isEditing) {
     .getElementById("view_annee_promo_" + id)
     .classList.toggle("hidden", isEditing);
 
+  document
+    .getElementById("view_dpt_promo_" + id)
+    .classList.toggle("hidden", isEditing);
+
+  document
+    .getElementById("edit_dpt_promo_" + id)
+    .classList.toggle("hidden", !isEditing);
+
   let inputNom = document.getElementById("edit_nom_promo_" + id);
   let inputAnnee = document.getElementById("edit_annee_promo_" + id);
 

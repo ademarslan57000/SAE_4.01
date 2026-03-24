@@ -4,52 +4,55 @@
 {% block header_title %}Configuration du placement{% endblock %}
 
 {% block content %}
-<div class="max-w-3xl bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden p-8">
+<div class="max-w-2xl bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden p-8">
     
     <div class="mb-8 border-b border-slate-100 pb-6">
-        <h2 class="text-xl font-bold text-slate-800">Paramètres de l'examen</h2>
-        <p class="text-slate-500 text-sm mt-1">Sélectionnez les informations pour générer le plan de salle.</p>
+        <h2 class="text-xl font-bold text-slate-800">Étape 2 : Paramètres de l'examen</h2>
+        <p class="text-slate-500 text-sm mt-1">Sélectionnez l'examen que vous venez de créer, le groupe d'étudiants et la salle d'examen.</p>
     </div>
 
-    <form method="POST" action="">
+    <form method="POST" action="index.php?page=nouveau_placement">
         <div class="space-y-6">
             
             <div>
                 <label for="id_devoir" class="block text-sm font-medium text-slate-700 mb-2">Examen / Devoir</label>
-                <select id="id_devoir" name="id_devoir" required class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] focus:border-[#0ea5e9] outline-none transition-all bg-slate-50">
+                <select id="id_devoir" name="id_devoir" required class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] focus:border-[#0ea5e9] outline-none transition-all bg-white text-slate-700">
                     <option value="">-- Sélectionner l'examen --</option>
-                    {% for devoir in devoirs %}
-                        {# Modifie 'nom_devoir' par le vrai nom de ta colonne si besoin #}
-                        <option value="{{ devoir.id_devoir }}">Examen n°{{ devoir.id_devoir }}</option> 
+                    {% for d in devoirs %}
+                        
+                        <option value="{{ d.id_devoir }}" {% if d.id_devoir == id_devoir_preselect %}selected{% endif %}>
+                            {{ d.nom_devoir }} (Prévu le {{ d.date_devoir | date("d/m/Y") }})
+                        </option>
+
                     {% endfor %}
                 </select>
             </div>
 
             <div>
                 <label for="id_groupe" class="block text-sm font-medium text-slate-700 mb-2">Groupe d'étudiants</label>
-                <select id="id_groupe" name="id_groupe" required class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] focus:border-[#0ea5e9] outline-none transition-all bg-slate-50">
+                <select id="id_groupe" name="id_groupe" required class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] focus:border-[#0ea5e9] outline-none transition-all bg-white text-slate-700">
                     <option value="">-- Sélectionner le groupe --</option>
-                    {% for groupe in groupes %}
-                        <option value="{{ groupe.id_groupe }}">Groupe {{ groupe.id_groupe }}</option>
+                    {% for g in groupes %}
+                        <option value="{{ g.id_groupe }}">{{ g.nom_groupe }}</option>
                     {% endfor %}
                 </select>
             </div>
 
             <div>
                 <label for="id_salle" class="block text-sm font-medium text-slate-700 mb-2">Salle d'examen</label>
-                <select id="id_salle" name="id_salle" required class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] focus:border-[#0ea5e9] outline-none transition-all bg-slate-50">
+                <select id="id_salle" name="id_salle" required class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] focus:border-[#0ea5e9] outline-none transition-all bg-white text-slate-700">
                     <option value="">-- Sélectionner la salle --</option>
-                    {% for salle in salles %}
-                        <option value="{{ salle.id_salle }}">{{ salle.nom_salle }} (Capacité : {{ salle.capacite }} places)</option>
+                    {% for s in salles %}
+                        <option value="{{ s.id_salle }}">{{ s.nom_salle }} (Capacité : {{ s.capacite }} places)</option>
                     {% endfor %}
                 </select>
             </div>
 
-            <div class="flex items-center justify-end gap-4 pt-6 mt-8">
+            <div class="flex items-center justify-end gap-4 pt-6 mt-8 border-t border-slate-100">
                 <a href="index.php?page=placement" class="px-5 py-2.5 text-sm font-medium text-slate-600 hover:text-slate-800 hover:bg-slate-50 rounded-xl transition-all">
-                    Annuler
+                    Retour à l'étape 1
                 </a>
-                <button type="submit" class="bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-medium px-6 py-2.5 rounded-xl transition-all shadow-lg shadow-[#0ea5e9]/25 hover:shadow-[#0ea5e9]/40 flex items-center gap-2">
+                <button type="submit" class="bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-medium px-6 py-2.5 rounded-xl transition-all shadow-md flex items-center gap-2">
                     <i class="fa-solid fa-wand-magic-sparkles"></i> Lancer l'algorithme
                 </button>
             </div>

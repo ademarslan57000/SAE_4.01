@@ -31,12 +31,16 @@ require_once __DIR__ . '/../src/Core/classes/Batiment.DAO.class.php';
 require_once __DIR__ . '/../src/Core/classes/Promotion.class.php';
 require_once __DIR__ . '/../src/Core/classes/Promotion.DAO.class.php';
 
+require_once __DIR__ . '/../src/Core/classes/Salle.class.php';
+require_once __DIR__ . '/../src/Core/classes/Salle.DAO.class.php';
+
 $pdo = getPDO();
 
 $loader = new FilesystemLoader(__DIR__ . '/../views');
 $twig = new Environment($loader);
 
-$page = $_GET['page'] ?? 'dashboard';
+// PAGE PAR DÉFAUT : login
+$page = $_GET['page'] ?? 'login';
 $baseUrl = $_SERVER['PHP_SELF'];
 
 // --- 1. RÉCUPÉRATION DE L'UTILISATEUR ---
@@ -49,10 +53,41 @@ if (!empty($_SESSION['prof_id'])) {
     } catch (PDOException $e) {
         $user = null;
     }
+} elseif (isset($_COOKIE['remember_me'])) {
+    // RESTAURATION VIA COOKIE SI LE NAVIGATEUR A ÉTÉ FERMÉ
+    try {
+        $stmt = $pdo->prepare('SELECT id_ens AS id, nom_ens AS nom, prenom_ens AS prenom, login, admin FROM enseignant WHERE id_ens = :id LIMIT 1');
+        $stmt->execute(['id' => $_COOKIE['remember_me']]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if ($user) {
+            $_SESSION['prof_id'] = $user['id'];
+            $_SESSION['prof_login'] = $user['login'];
+            $_SESSION['prof_nom'] = $user['nom'];
+            $_SESSION['prof_prenom'] = $user['prenom'];
+            $_SESSION['prof_rel'] = $user; // Important pour que la session soit complète
+        }
+    } catch (PDOException $e) {
+        $user = null;
+    }
+}
+
+// --- 1.5 OBLIGATION DE CONNEXION ---
+$pagesPubliques = ['login', 'register'];
+
+// Si visiteur non connecté -> on le force sur login
+if (!$user && !in_array($page, $pagesPubliques)) {
+    header('Location: ' . $baseUrl . '?page=login');
+    exit;
+}
+
+// Si utilisateur connecté veut aller sur login/register -> on l'envoie sur dashboard
+if ($user && in_array($page, $pagesPubliques)) {
+    header('Location: ' . $baseUrl . '?page=dashboard');
+    exit;
 }
 
 // --- 2. VIGILE DE SÉCURITÉ (RBAC) ---
-// Liste des pages réservées uniquement aux administrateurs (Matières retirées)
 $pagesAdmin = [
     'departements',
     'batiments',
@@ -106,6 +141,12 @@ switch ($page) {
                         $_SESSION['prof_nom'] = $user_db['nom'];
                         $_SESSION['prof_prenom'] = $user_db['prenom'];
                         $_SESSION['prof_rel'] = $user_db;
+
+                        // CRÉATION DU COOKIE SI LA CASE EST COCHÉE (valable 30 jours)
+                        if (isset($_POST['remember_me'])) {
+                            setcookie('remember_me', $user_db['id'], time() + (30 * 24 * 3600), "/");
+                        }
+
                         header('Location: index.php?page=dashboard');
                         exit;
                     }
@@ -138,17 +179,14 @@ switch ($page) {
             if (!$nom || !$prenom || !$login || !$password || !$passwordConfirm) {
                 $errors['general'] = 'Tous les champs sont obligatoires.';
             } else {
-                // 1. Vérification de la longueur du mot de passe
                 if (strlen($password) < 6) {
                     $errors['password'] = 'Le mot de passe doit faire au moins 6 caractères.';
                 }
 
-                // 2. Vérification de la correspondance des mots de passe
                 if ($password !== $passwordConfirm) {
                     $errors['password_confirm'] = 'Les mots de passe ne correspondent pas.';
                 }
 
-                // 3. Si les mots de passe sont OK, on vérifie la BDD pour l'identifiant
                 if (empty($errors)) {
                     try {
                         $stmt = $pdo->prepare('SELECT count(*) FROM enseignant WHERE login = :login');
@@ -180,7 +218,6 @@ switch ($page) {
             }
         }
 
-        // On envoie le tableau 'errors' à la vue
         echo $twig->render('pages/register.html.twig', [
             'title' => 'Création de compte',
             'errors' => $errors,
@@ -206,6 +243,8 @@ switch ($page) {
     case 'logout':
         session_unset();
         session_destroy();
+        // Suppression du cookie à la déconnexion
+        setcookie('remember_me', '', time() - 3600, '/');
         header('Location: ' . $baseUrl . '?page=login');
         exit;
 
@@ -347,11 +386,12 @@ switch ($page) {
 
     case 'promotions':
         $promotionDAO = new PromotionDAO($pdo);
+        $departementDAO = new DepartementDAO($pdo);
 
         $erreur = null;
         if (isset($_GET['erreur'])) {
             if ($_GET['erreur'] === 'doublon') {
-                $erreur = "Cette promotion existe déjà pour cette année !";
+                $erreur = "Cette promotion existe déjà pour ce département cette année !";
             } elseif ($_GET['erreur'] === 'annee_invalide') {
                 $erreur = "L'année doit être strictement supérieure à 2020 ou infèrieure à 2100!";
             } elseif ($_GET['erreur'] === 'trop_long') {
@@ -363,9 +403,9 @@ switch ($page) {
         if (isset($_GET['action']) && $_GET['action'] === 'ajouter' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $nom_promo = trim($_POST['nom_promo'] ?? '');
             $annee = (int) ($_POST['annee'] ?? 2025);
-            $id_dpt = 1;
+            $id_dpt = (int) ($_POST['id_dpt'] ?? 0);
 
-            if (!empty($nom_promo)) {
+            if (!empty($nom_promo) && $id_dpt > 0) {
                 if (mb_strlen($nom_promo) > 30) {
                     header('Location: index.php?page=promotions&erreur=trop_long');
                     exit;
@@ -374,8 +414,13 @@ switch ($page) {
                     header('Location: index.php?page=promotions&erreur=annee_invalide');
                     exit;
                 }
-                $stmtCheck = $pdo->prepare("SELECT COUNT(*) FROM promotion WHERE nom_promo = :nom AND annee = :annee");
-                $stmtCheck->execute(['nom' => $nom_promo, 'annee' => $annee]);
+
+                $stmtCheck = $pdo->prepare("SELECT COUNT(*) FROM promotion WHERE nom_promo = :nom AND annee = :annee AND id_dpt = :id_dpt");
+                $stmtCheck->execute([
+                    'nom' => $nom_promo,
+                    'annee' => $annee,
+                    'id_dpt' => $id_dpt
+                ]);
 
                 if ($stmtCheck->fetchColumn() == 0) {
                     $nouvellePromo = new Promotion(0, $nom_promo, $annee, $id_dpt);
@@ -393,8 +438,9 @@ switch ($page) {
         if (isset($_GET['action']) && $_GET['action'] === 'modifier' && isset($_GET['id']) && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $nom_promo = trim($_POST['nom_promo'] ?? '');
             $annee = (int) ($_POST['annee'] ?? 0);
+            $id_dpt = (int) ($_POST['id_dpt'] ?? 0);
 
-            if (!empty($nom_promo)) {
+            if (!empty($nom_promo) && $id_dpt > 0) {
                 if (mb_strlen($nom_promo) > 30) {
                     header('Location: index.php?page=promotions&erreur=trop_long');
                     exit;
@@ -405,7 +451,7 @@ switch ($page) {
                 }
                 $existing = $promotionDAO->getById((int) $_GET['id']);
                 if ($existing) {
-                    $promoUpdate = new Promotion((int) $_GET['id'], $nom_promo, $annee, $existing->getIdDpt());
+                    $promoUpdate = new Promotion((int) $_GET['id'], $nom_promo, $annee, $id_dpt);
                     $promotionDAO->update($promoUpdate);
                 }
             }
@@ -423,14 +469,13 @@ switch ($page) {
         echo $twig->render('pages/promotions.html.twig', [
             'title' => 'Promotions',
             'promotions' => $promotionDAO->getAll(),
+            'departements' => $departementDAO->getAll(),
             'user' => $user,
             'erreur' => $erreur
         ]);
         break;
 
     case 'salles':
-        require_once __DIR__ . '/../src/Core/classes/Salle.class.php';
-        require_once __DIR__ . '/../src/Core/classes/Salle.DAO.class.php';
         $salleDAO = new SalleDAO($pdo);
 
         // --- ACTION : AJOUTER ---
@@ -546,8 +591,34 @@ switch ($page) {
         break;
 
     case 'placement':
+        // --- ACTION : CRÉER L'EXAMEN (Étape 1) ---
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $nom_devoir = trim($_POST['nom_devoir'] ?? '');
+            $date_devoir = $_POST['date_devoir'] ?? '';
+            $heure_devoir = $_POST['heure_devoir'] ?? '';
+            $duree_devoir = $_POST['duree_devoir'] ?? '';
+
+            if (!empty($nom_devoir) && !empty($date_devoir)) {
+                $stmt = $pdo->prepare("INSERT INTO devoir (nom_devoir, date_devoir, heure_devoir, duree_devoir) VALUES (:nom, :date, :heure, :duree)");
+                $stmt->execute([
+                    'nom' => $nom_devoir,
+                    'date' => $date_devoir,
+                    'heure' => $heure_devoir,
+                    'duree' => $duree_devoir
+                ]);
+
+                // 🌟 L'ASTUCE EST ICI : On récupère l'ID qu'on vient tout juste de créer
+                $id_nouveau_devoir = $pdo->lastInsertId();
+
+                // On glisse cet ID dans l'URL pour la page suivante
+                header('Location: index.php?page=nouveau_placement&id_devoir=' . $id_nouveau_devoir . '&success=' . urlencode('Examen créé ! Étape 2 : Sélectionnez la salle et les étudiants.'));
+                exit;
+            }
+        }
+
+        // --- AFFICHAGE DU FORMULAIRE ---
         echo $twig->render('pages/placement.html.twig', [
-            'title' => 'Gestion des Placements',
+            'title' => 'Nouveau Placement',
             'user' => $user
         ]);
         break;
@@ -562,19 +633,23 @@ switch ($page) {
             exit;
         }
 
-        $devoirs = $pdo->query("SELECT * FROM devoir")->fetchAll(PDO::FETCH_ASSOC);
+        // On trie les devoirs du plus récent au plus ancien (DESC)
+        $devoirs = $pdo->query("SELECT * FROM devoir ORDER BY id_devoir DESC")->fetchAll(PDO::FETCH_ASSOC);
         $groupes = $pdo->query("SELECT * FROM groupe")->fetchAll(PDO::FETCH_ASSOC);
         $salles = $pdo->query("SELECT * FROM salle ORDER BY nom_salle")->fetchAll(PDO::FETCH_ASSOC);
+
+        // 🌟 ON RÉCUPÈRE L'ID DE L'URL (s'il y en a un)
+        $id_devoir_preselect = $_GET['id_devoir'] ?? null;
 
         echo $twig->render('pages/nouveau_placement.html.twig', [
             'title' => 'Nouveau Placement',
             'user' => $user,
             'devoirs' => $devoirs,
             'groupes' => $groupes,
-            'salles' => $salles
+            'salles' => $salles,
+            'id_devoir_preselect' => $id_devoir_preselect // On l'envoie au fichier Twig
         ]);
         break;
-
     case 'generer_placement':
         $id_devoir = (int) ($_GET['devoir'] ?? 0);
         $id_groupe = (int) ($_GET['groupe'] ?? 0);
@@ -805,6 +880,36 @@ switch ($page) {
             'user' => $user,
             'error' => $error,
             'base_url' => $baseUrl
+        ]);
+        break;
+
+    case 'nouveau_devoir':
+        // --- ACTION : CRÉER L'EXAMEN ---
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $nom_devoir = trim($_POST['nom_devoir'] ?? '');
+            $date_devoir = $_POST['date_devoir'] ?? '';
+            $heure_devoir = $_POST['heure_devoir'] ?? '';
+            $duree_devoir = $_POST['duree_devoir'] ?? '';
+
+            if (!empty($nom_devoir) && !empty($date_devoir)) {
+                $stmt = $pdo->prepare("INSERT INTO devoir (nom_devoir, date_devoir, heure_devoir, duree_devoir) VALUES (:nom, :date, :heure, :duree)");
+                $stmt->execute([
+                    'nom' => $nom_devoir,
+                    'date' => $date_devoir,
+                    'heure' => $heure_devoir,
+                    'duree' => $duree_devoir
+                ]);
+
+                // On redirige directement vers la page de placement avec le toast vert !
+                header('Location: index.php?page=nouveau_placement&success=' . urlencode('Examen créé avec succès ! Sélectionnez-le ci-dessous.'));
+                exit;
+            }
+        }
+
+        // --- AFFICHAGE DE LA PAGE ---
+        echo $twig->render('pages/nouveau_devoir.html.twig', [
+            'title' => 'Créer un examen',
+            'user' => $user
         ]);
         break;
 
