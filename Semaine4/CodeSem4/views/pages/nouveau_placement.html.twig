@@ -8,25 +8,42 @@
     
     <div class="mb-8 border-b border-slate-100 pb-6">
         <h2 class="text-xl font-bold text-slate-800">Étape 2 : Paramètres de l'examen</h2>
-        <p class="text-slate-500 text-sm mt-1">Sélectionnez pas à pas les paramètres pour générer le plan de salle.</p>
+        <p class="text-slate-500 text-sm mt-1">Sélectionnez la promotion, le groupe et la salle pour générer le plan de salle.</p>
     </div>
 
     <form method="POST" action="index.php?page=nouveau_placement">
         <div class="space-y-6">
             
-            <div>
-                <label class="block text-sm font-medium text-slate-700 mb-2">Examen / Devoir</label>
-                <select id="id_devoir" name="id_devoir" required class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] outline-none transition-all bg-white text-slate-700">
-                    <option value="">-- Sélectionner l'examen --</option>
-                    {% for d in devoirs %}
-                        <option value="{{ d.id_devoir }}" {% if d.id_devoir == id_devoir_preselect %}selected{% endif %}>
-                            {{ d.nom_devoir }} (Prévu le {{ d.date_devoir | date("d/m/Y") }})
-                        </option>
-                    {% endfor %}
-                </select>
-            </div>
+            {% set current_devoir = null %}
+            {% for d in devoirs %}
+                {% if d.id_devoir == id_devoir_preselect %}
+                    {% set current_devoir = d %}
+                {% endif %}
+            {% endfor %}
+
+            {% if current_devoir %}
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 flex items-center gap-4 shadow-sm">
+                    <div class="w-12 h-12 bg-white text-[#0ea5e9] flex items-center justify-center rounded-lg shadow-sm border border-slate-100">
+                        <i class="fa-solid fa-file-signature text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-0.5">Examen en cours de configuration</p>
+                        <p class="text-sm font-bold text-slate-800">
+                            {{ current_devoir.nom_devoir }} 
+                            <span class="text-slate-500 font-normal">(Le {{ current_devoir.date_devoir | date("d/m/Y") }})</span>
+                        </p>
+                    </div>
+                    <input type="hidden" name="id_devoir" value="{{ id_devoir_preselect }}">
+                </div>
+            {% else %}
+                <div class="bg-red-50 text-red-600 p-4 rounded-xl text-sm border border-red-200 flex items-center gap-3">
+                    <i class="fa-solid fa-triangle-exclamation"></i> 
+                    <span>Erreur : Aucun examen sélectionné. Veuillez retourner à l'étape 1.</span>
+                </div>
+            {% endif %}
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                
                 <div>
                     <label class="block text-sm font-medium text-slate-700 mb-2">Promotion</label>
                     <select id="id_promo" onchange="spawnGroupes()" class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] outline-none transition-all bg-white text-slate-700">
@@ -42,7 +59,9 @@
                     <select id="id_groupe" name="id_groupe" onchange="spawnSalles()" required class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] outline-none transition-all bg-white text-slate-700">
                         <option value="">-- Choisir le groupe --</option>
                         {% for g in groupes %}
-                            <option value="{{ g.id_groupe }}" data-promo="{{ g.id_promo }}" style="display:none;">{{ g.nom_groupe }}</option>
+                            <option value="{{ g.id_groupe }}" data-promo="{{ g.id_promo }}" style="display:none;">
+                                {{ g.nom_groupe }} ({{ g.nb_etudiants }} étudiant{% if g.nb_etudiants > 1 %}s{% endif %})
+                            </option>
                         {% endfor %}
                     </select>
                 </div>
@@ -77,7 +96,7 @@
         const blocGroupe = document.getElementById('bloc_groupe');
         const groupeSelect = document.getElementById('id_groupe');
         
-        // On cache la suite si on change d'avis
+        // On cache la suite si le prof change d'avis
         document.getElementById('bloc_salle').classList.add('hidden', 'opacity-0');
         document.getElementById('id_salle').value = "";
         document.getElementById('bloc_bouton').classList.add('hidden', 'opacity-0');
@@ -86,7 +105,7 @@
             blocGroupe.classList.remove('hidden');
             setTimeout(() => blocGroupe.classList.remove('opacity-0'), 10);
             
-            // On affiche seulement les groupes de la bonne promo
+            // On affiche uniquement les groupes de la bonne promotion
             Array.from(groupeSelect.options).forEach(opt => {
                 if (opt.value === "") return;
                 if (opt.getAttribute('data-promo') === promoId) {
@@ -106,6 +125,7 @@
         const groupeId = document.getElementById('id_groupe').value;
         const blocSalle = document.getElementById('bloc_salle');
         
+        // On cache le bouton de validation au cas où
         document.getElementById('bloc_bouton').classList.add('hidden', 'opacity-0');
 
         if (groupeId) {

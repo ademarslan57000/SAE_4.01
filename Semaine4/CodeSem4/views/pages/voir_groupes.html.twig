@@ -4,52 +4,100 @@
 {% block header_title %}Groupes : {{ promo.getNomPromo() }} ({{ promo.getAnnee() }}){% endblock %}
 
 {% block content %}
-<div class="mb-8 flex justify-between items-center">
+
+{% if error %}
+<div id="toast-error" class="fixed top-6 left-1/2 transform -translate-x-1/2 z-[100] flex items-center w-full max-w-md p-4 text-red-800 bg-red-50 border border-red-300 rounded-2xl shadow-2xl">
+    <div class="inline-flex items-center justify-center flex-shrink-0 w-10 h-10 text-red-600 bg-red-100 rounded-xl shadow-inner"><i class="fa-solid fa-triangle-exclamation text-xl"></i></div>
+    <div class="ml-4 text-sm font-medium leading-tight">{{ error }}</div>
+    <button type="button" onclick="this.parentElement.remove()" class="ml-auto bg-red-50 text-red-500 rounded-xl hover:bg-red-100 w-8 h-8 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+</div>
+<script>setTimeout(() => { document.getElementById('toast-error')?.remove() }, 6000);</script>
+{% endif %}
+
+{% if success %}
+<div id="toast-success" class="fixed top-6 left-1/2 transform -translate-x-1/2 z-[100] flex items-center w-full max-w-md p-4 text-emerald-800 bg-emerald-50 border border-emerald-300 rounded-2xl shadow-2xl">
+    <div class="inline-flex items-center justify-center flex-shrink-0 w-10 h-10 text-emerald-600 bg-emerald-100 rounded-xl shadow-inner"><i class="fa-solid fa-check text-xl"></i></div>
+    <div class="ml-4 text-sm font-medium leading-tight">{{ success }}</div>
+    <button type="button" onclick="this.parentElement.remove()" class="ml-auto bg-emerald-50 text-emerald-500 rounded-xl hover:bg-emerald-100 w-8 h-8 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+</div>
+<script>setTimeout(() => { document.getElementById('toast-success')?.remove() }, 5000);</script>
+{% endif %}
+
+<div class="mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
     <a href="index.php?page=promotions" class="text-slate-500 hover:text-[#0ea5e9] flex items-center gap-2 transition-colors font-medium">
         <i class="fa-solid fa-arrow-left"></i> Retour aux promotions
     </a>
+    
+    <div class="flex items-center gap-3">
+        <div class="hidden md:flex bg-indigo-50 border border-indigo-100 text-indigo-700 px-4 py-2 rounded-xl text-sm items-center gap-2.5 shadow-inner">
+            <i class="fa-solid fa-circle-info text-indigo-400"></i>
+            <span><strong>Astuces :</strong> Déplacez les étudiants en les glissant vers un groupe, puis cliquez sur Sauvegarder en bas à droite. Ou cliquez sur un étudiant pour voir ses détails.</span>
+        </div>
+        <button onclick="openAddGroupModal()" class="bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-medium px-4 py-2 rounded-xl transition-all shadow-md flex items-center gap-2 text-sm">
+            <i class="fa-solid fa-plus"></i> Créer un groupe
+        </button>
+    </div>
 </div>
 
-<div class="flex overflow-x-auto gap-6 pb-6 snap-x">
+<div class="flex overflow-x-auto gap-6 pb-6 snap-x select-none items-start">
     
     {% for groupe in groupes %}
-        <div class="min-w-[320px] w-[320px] bg-slate-50/70 border border-slate-200 rounded-2xl flex flex-col h-[75vh] shadow-sm snap-start">
+        <div class="min-w-[320px] w-[320px] bg-slate-50/70 border border-slate-200 rounded-2xl flex flex-col h-[75vh] shadow-sm snap-start relative">
             
             <div class="p-4 border-b border-slate-200 bg-white rounded-t-2xl flex justify-between items-center shadow-sm z-10 shrink-0">
-                <h3 class="font-bold text-slate-800 text-lg">{{ groupe.getNomGroupe() }}</h3>
-                <span class="bg-indigo-50 text-indigo-600 text-xs font-bold px-3 py-1.5 rounded-full border border-indigo-100">
-                    {{ etudiantsParGroupe[groupe.getIdGroupe()]|length }} <i class="fa-solid fa-user ml-1 text-[10px]"></i>
-                </span>
+                <div class="flex items-center gap-2">
+                    <h3 class="font-bold text-slate-800 text-lg truncate">{{ groupe.getNomGroupe() }}</h3>
+                    <span class="bg-indigo-50 text-indigo-600 text-xs font-bold px-2 py-1 rounded-lg border border-indigo-100">
+                        <span class="student-count">{{ etudiantsParGroupe[groupe.getIdGroupe()]|length }}</span> <i class="fa-solid fa-user text-[10px]"></i>
+                    </span>
+                </div>
+                
+                <button type="button" 
+                        onclick="openDeleteModal('index.php?page=voir_groupes&id={{ promo.getIdPromo() }}&action=supprimer_groupe&id_groupe={{ groupe.getIdGroupe() }}', 'le groupe {{ groupe.getNomGroupe()|escape('js') }}')" 
+                        class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-red-500 text-slate-500 hover:text-white flex items-center justify-center transition-all" 
+                        title="Supprimer">
+                    <i class="fa-solid fa-trash text-sm"></i>
+                </button>
             </div>
 
-            <div class="p-3 overflow-y-auto flex-1 space-y-2 custom-scrollbar">
+            <div class="p-3 overflow-y-auto flex-1 space-y-2 custom-scrollbar drop-zone" data-id-groupe="{{ groupe.getIdGroupe() }}">
                 {% for etudiant in etudiantsParGroupe[groupe.getIdGroupe()] %}
-                    <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3 hover:border-[#0ea5e9] transition-all group">
+                    <div class="student-card bg-white p-2.5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3 hover:border-[#0ea5e9] hover:shadow-md transition-all group cursor-grab active:cursor-grabbing" 
+                         draggable="true" 
+                         data-id-etudiant="{{ etudiant.getIdEtudiant() }}">
                         
-                        <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-sm font-bold group-hover:bg-[#0ea5e9]/10 group-hover:text-[#0ea5e9] transition-colors shrink-0">
+                        <i class="fa-solid fa-grip-vertical text-slate-200 group-hover:text-[#0ea5e9] transition-colors shrink-0"></i>
+                        
+                        <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-sm font-bold shrink-0">
                             {{ etudiant.getPrenomEtudiant()|first|upper }}{{ etudiant.getNomEtudiant()|first|upper }}
                         </div>
                         
-                        <div class="flex-1 min-w-0">
-                            <p class="text-sm font-bold text-slate-800 truncate">
+                        <div class="flex-1 min-w-0 cursor-pointer" onclick="openEditStudentModal({{ etudiant.getIdEtudiant() }})">
+                            <p class="text-sm font-bold text-slate-800 truncate hover:text-[#0ea5e9]">
                                 {{ etudiant.getNomEtudiant()|upper }} {{ etudiant.getPrenomEtudiant() }}
                             </p>
-                            
-                            <div class="flex gap-1.5 mt-1">
-                                {% if etudiant.getTiersTemps() %}
-                                    <span class="text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-bold" title="Tiers-temps">TT</span>
-                                {% endif %}
-                                {% if etudiant.getMobReduite() %}
-                                    <span class="text-[10px] bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded font-bold" title="Mobilité réduite">PMR</span>
-                                {% endif %}
+                            <div class="flex gap-1.5 mt-1 badge-area">
+                                {% if etudiant.getTiersTemps() %}<span class="badge-tt text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-bold">TT</span>{% endif %}
+                                {% if etudiant.getMobReduite() %}<span class="badge-pmr text-[10px] bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded font-bold">PMR</span>{% endif %}
                             </div>
                         </div>
+
+                        <button type="button" 
+                                onclick="openDeleteModal('index.php?page=voir_groupes&id={{ promo.getIdPromo() }}&action=supprimer_etudiant&id_etudiant={{ etudiant.getIdEtudiant() }}', 'l\'étudiant {{ etudiant.getNomEtudiant()|escape('js') }}')" 
+                                class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-red-500 text-slate-500 hover:text-white flex items-center justify-center transition-all opacity-0 group-hover:opacity-100" 
+                                title="Supprimer">
+                            <i class="fa-solid fa-trash text-sm"></i>
+                        </button>
                     </div>
                 {% else %}
-                    <div class="text-center p-6 mt-4 text-slate-400 text-sm italic">
-                        Aucun étudiant assigné.
-                    </div>
+                    <div class="text-center p-6 mt-4 text-slate-400 text-sm italic empty-message">Aucun étudiant.</div>
                 {% endfor %}
+            </div>
+            
+            <div class="p-3 bg-white border-t border-slate-200 rounded-b-2xl">
+                <button onclick="openAddStudentModal({{ groupe.getIdGroupe() }})" class="w-full py-2.5 rounded-xl border border-dashed border-slate-300 text-slate-500 text-sm font-medium hover:bg-slate-50 hover:text-[#0ea5e9] hover:border-[#0ea5e9] transition-all">
+                    + Ajouter un étudiant
+                </button>
             </div>
         </div>
     {% else %}
@@ -58,7 +106,95 @@
             Aucun groupe n'a été créé pour cette promotion.
         </div>
     {% endfor %}
+</div>
+
+<form id="save-form" method="POST" action="index.php?page=voir_groupes&id={{ promo.getIdPromo() }}" class="fixed bottom-8 right-8 z-50 hidden transition-all duration-300 transform translate-y-10 opacity-0">
+    <input type="hidden" name="action" value="sauvegarder_deplacements">
+    <input type="hidden" name="mouvements" id="mouvements-input">
+    <button type="button" onclick="submitDisplacements()" class="bg-emerald-500 hover:bg-emerald-600 text-white shadow-xl shadow-emerald-500/30 px-6 py-4 rounded-2xl font-bold text-lg flex items-center gap-3 transition-all hover:scale-105 hover:-translate-y-1">
+        <i class="fa-solid fa-floppy-disk text-xl"></i> Sauvegarder les déplacements
+    </button>
+</form>
+
+<div id="add-group-modal" class="fixed inset-0 z-50 hidden items-center justify-center">
+    <div class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm" onclick="closeAddGroupModal()"></div>
+    <div class="bg-white rounded-2xl w-full max-w-sm mx-4 relative z-10 shadow-xl transform transition-all scale-95 opacity-0 duration-200" id="add-group-modal-content">
+        <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+            <h3 class="text-xl font-bold text-slate-800">Nouveau Groupe</h3>
+            <button onclick="closeAddGroupModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+        </div>
+        <form method="POST" action="index.php?page=voir_groupes&id={{ promo.getIdPromo() }}" class="p-6">
+            <input type="hidden" name="action" value="ajouter_groupe">
+            <label class="block text-sm font-medium text-slate-700 mb-1.5">Nom du groupe</label>
+            <input type="text" name="nom_groupe" required class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] outline-none mb-6">
+            <button type="submit" class="w-full bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-medium px-6 py-2.5 rounded-xl transition-all">Créer le groupe</button>
+        </form>
+    </div>
+</div>
+
+<div id="add-student-modal" class="fixed inset-0 z-50 hidden items-center justify-center">
+    <div class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm" onclick="closeAddStudentModal()"></div>
+    <div class="bg-white rounded-2xl w-full max-w-lg mx-4 relative z-10 shadow-xl transform transition-all scale-95 opacity-0 duration-200" id="add-student-modal-content">
+        <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+            <h3 class="text-xl font-bold text-slate-800">Ajouter un étudiant</h3>
+            <button onclick="closeAddStudentModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+        </div>
+        <form method="POST" action="index.php?page=voir_groupes&id={{ promo.getIdPromo() }}" class="p-6 space-y-5">
+            <input type="hidden" name="action" value="ajouter_etudiant">
+            <input type="hidden" name="id_groupe" id="add-etu-id-groupe">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div><label class="block text-sm font-medium text-slate-700 mb-1.5">Prénom</label><input type="text" name="prenom" required class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] outline-none"></div>
+                <div><label class="block text-sm font-medium text-slate-700 mb-1.5">Nom</label><input type="text" name="nom" required class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] outline-none"></div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                <div class="flex items-center justify-between"><label class="flex items-center gap-3 cursor-pointer"><div class="w-10 h-10 bg-amber-100 text-amber-700 rounded-lg flex items-center justify-center font-bold text-xs">TT</div><p class="font-semibold text-slate-800 text-sm">Tiers-temps</p></label><input type="checkbox" name="tiers_temps" class="w-5 h-5 accent-[#0ea5e9] cursor-pointer"></div>
+                <div class="flex items-center justify-between pt-3 border-t border-slate-200"><label class="flex items-center gap-3 cursor-pointer"><div class="w-10 h-10 bg-rose-100 text-rose-700 rounded-lg flex items-center justify-center font-bold text-xs">PMR</div><p class="font-semibold text-slate-800 text-sm">Mobilité réduite</p></label><input type="checkbox" name="mob_reduite" class="w-5 h-5 accent-[#0ea5e9] cursor-pointer"></div>
+            </div>
+            <button type="submit" class="w-full bg-[#0ea5e9] text-white font-medium px-6 py-2.5 rounded-xl">Ajouter l'étudiant</button>
+        </form>
+    </div>
+</div>
+
+<div id="edit-student-modal" class="fixed inset-0 z-50 hidden items-center justify-center">
+    <div class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm" onclick="closeEditStudentModal()"></div>
+    <div class="bg-white rounded-2xl w-full max-w-lg mx-4 relative z-10 shadow-xl transform transition-all scale-95 opacity-0 duration-200" id="edit-student-modal-content">
+        <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+            <h3 class="text-xl font-bold text-slate-800"><i class="fa-solid fa-user-pen mr-2 text-[#0ea5e9]"></i> Modifier l'étudiant</h3>
+            <button onclick="closeEditStudentModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+        </div>
+        
+        <form method="POST" action="index.php?page=voir_groupes&id={{ promo.getIdPromo() }}" class="p-6 space-y-5">
+            <input type="hidden" name="action" value="modifier_etudiant">
+            <input type="hidden" name="id_etudiant" id="edit-etu-id">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div><label class="block text-sm font-medium text-slate-700 mb-1.5">Prénom</label><input type="text" id="edit-etu-prenom" name="prenom" required class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] outline-none"></div>
+                <div><label class="block text-sm font-medium text-slate-700 mb-1.5">Nom</label><input type="text" id="edit-etu-nom" name="nom" required class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] outline-none"></div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                <div class="flex items-center justify-between"><label class="flex items-center gap-3 cursor-pointer"><div class="w-10 h-10 bg-amber-100 text-amber-700 rounded-lg flex items-center justify-center font-bold text-xs">TT</div><p class="font-semibold text-slate-800 text-sm">Tiers-temps</p></label><input type="checkbox" id="edit-etu-tt" name="tiers_temps" class="w-5 h-5 accent-[#0ea5e9] cursor-pointer"></div>
+                <div class="flex items-center justify-between pt-3 border-t border-slate-200"><label class="flex items-center gap-3 cursor-pointer"><div class="w-10 h-10 bg-rose-100 text-rose-700 rounded-lg flex items-center justify-center font-bold text-xs">PMR</div><p class="font-semibold text-slate-800 text-sm">Mobilité réduite</p></label><input type="checkbox" id="edit-etu-pmr" name="mob_reduite" class="w-5 h-5 accent-[#0ea5e9] cursor-pointer"></div>
+            </div>
+            <button type="submit" class="w-full bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-medium px-6 py-2.5 rounded-xl transition-all shadow-md mt-4">
+                Enregistrer les modifications
+            </button>
+        </form>
+    </div>
+</div>
+
+<div id="delete-modal" class="fixed inset-0 z-[100] hidden items-center justify-center">
+    <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onclick="closeDeleteModal()"></div>
     
+    <div class="bg-white rounded-2xl w-full max-w-sm mx-4 relative z-10 shadow-xl p-6 text-center">
+        <div class="w-16 h-16 rounded-full bg-red-100 text-red-500 flex items-center justify-center text-3xl mx-auto mb-4">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <h3 class="text-xl font-bold text-slate-800 mb-2">Confirmation</h3>
+        <p class="text-slate-500 text-sm mb-6">Êtes-vous sûr de vouloir supprimer <strong id="delete-item-name" class="text-slate-700"></strong> ?</p>
+        <div class="flex gap-3">
+            <button type="button" onclick="closeDeleteModal()" class="flex-1 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-xl transition-all">Annuler</button>
+            <a href="#" id="delete-confirm-btn" class="flex-1 px-4 py-2.5 bg-red-500 hover:bg-red-600 text-white font-medium rounded-xl transition-all shadow-md">Oui, supprimer</a>
+        </div>
+    </div>
 </div>
 
 <style>
@@ -66,5 +202,13 @@
     .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
     .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
     .custom-scrollbar:hover::-webkit-scrollbar-thumb { background: #94a3b8; }
+    .drop-zone.dragover { background-color: #f0f9ff; border-color: #0ea5e9; }
+    .student-card.dragging { opacity: 0.5; border-style: dashed; transform: scale(0.98); }
+    .backdrop-blur-sm {
+    cursor: zoom-out;
+}
 </style>
+
+<script src="assets/voir_groupes.js"></script>
+
 {% endblock %}

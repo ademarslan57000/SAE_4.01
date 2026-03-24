@@ -5,48 +5,10 @@
 
 {% block content %}
 <div class="bg-white border border-slate-100 rounded-2xl shadow-sm p-6 mb-8">
-    <h2 class="text-lg font-semibold text-slate-800 mb-4"><i class="fa-solid fa-door-open mr-2 text-[#0ea5e9]"></i> Ajouter une salle</h2>
-    <form method="POST" action="index.php?page=salles&action=ajouter" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-end">
-        <div>
-            <label for="new_nom" class="block text-sm font-medium text-slate-700 mb-1">Nom de la salle</label>
-            <input type="text" id="new_nom" name="nom_salle" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none" placeholder="Ex: TD-101">
-        </div>
-        <div>
-            <label for="new_etage" class="block text-sm font-medium text-slate-700 mb-1">Étage</label>
-            <input type="number" id="new_etage" name="etage" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none" placeholder="0">
-        </div>
-        <div>
-            <label for="new_bat" class="block text-sm font-medium text-slate-700 mb-1">Bâtiment</label>
-            <select id="new_bat" name="id_bat" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none">
-                <option value="">Sélectionner un bâtiment</option>
-                {% for bat in batiments %}
-                <option value="{{ bat.id_bat }}">{{ bat.nom_bat }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <div>
-            <label for="new_dpt" class="block text-sm font-medium text-slate-700 mb-1">Département</label>
-            <select id="new_dpt" name="id_dpt" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none">
-                <option value="">Sélectionner un département</option>
-                {% for dpt in departements %}
-                <option value="{{ dpt.id_dpt }}">{{ dpt.nom_dpt }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <div>
-            <label for="new_capacite" class="block text-sm font-medium text-slate-700 mb-1">Capacité</label>
-            <input type="number" id="new_capacite" name="capacite" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none" placeholder="30">
-        </div>
-        <div class="flex items-center">
-            <input type="checkbox" id="new_intercal" name="intercal" class="w-4 h-4 text-[#0ea5e9] bg-gray-100 border-gray-300 rounded focus:ring-[#0ea5e9] focus:ring-2">
-            <label for="new_intercal" class="ml-2 text-sm font-medium text-gray-900">Intercalaire</label>
-        </div>
-        <div class="md:col-span-2 lg:col-span-3">
-            <button type="submit" class="bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-medium px-6 py-2 rounded-lg transition-all">
-                <i class="fa-solid fa-plus"></i> Ajouter
-            </button>
-        </div>
-    </form>
+    <h2 class="text-lg font-semibold text-slate-800 mb-4"><i class="fa-solid fa-door-open mr-2 text-[#0ea5e9]"></i> Gestion des Salles</h2>
+    <a href="index.php?page=config_salle" class="bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-medium px-6 py-2 rounded-lg transition-all inline-block">
+        <i class="fa-solid fa-plus mr-2"></i> Ajouter une salle
+    </a>
 </div>
 
 <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">

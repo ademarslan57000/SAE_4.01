@@ -1,9 +1,48 @@
 {% extends 'layout/base.html.twig' %}
 
-{% block title %}Configuration salle - Placement IUT de Metz{% endblock %}
-{% block header_title %}Configuration de la salle : {{ salle.getNomSalle() }}{% endblock %}
+{% block title %}{% if salle %}Configuration salle - Placement IUT de Metz{% else %}Ajouter une salle - Placement IUT de Metz{% endif %}{% endblock %}
+{% block header_title %}{% if salle %}Configuration de la salle : {{ salle.getNomSalle() }}{% else %}Ajouter une salle{% endif %}{% endblock %}
 
 {% block content %}
+{% if not salle %}
+<div class="bg-white border border-slate-100 rounded-2xl shadow-sm p-6 mb-8">
+    <h2 class="text-lg font-semibold text-slate-800 mb-4"><i class="fa-solid fa-door-open mr-2 text-[#0ea5e9]"></i> Créer une nouvelle salle</h2>
+    <form method="POST" action="index.php?page=config_salle" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-end">
+        <div>
+            <label for="new_nom" class="block text-sm font-medium text-slate-700 mb-1">Nom de la salle</label>
+            <input type="text" id="new_nom" name="nom_salle" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none" placeholder="Ex: TD-101">
+        </div>
+        <div>
+            <label for="new_etage" class="block text-sm font-medium text-slate-700 mb-1">Étage</label>
+            <input type="number" id="new_etage" name="etage" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none" placeholder="0">
+        </div>
+        <div>
+            <label for="new_bat" class="block text-sm font-medium text-slate-700 mb-1">Bâtiment</label>
+            <select id="new_bat" name="id_bat" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none">
+                <option value="">Sélectionner un bâtiment</option>
+                {% for bat in batiments %}
+                <option value="{{ bat.id_bat }}">{{ bat.nom_bat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="new_dpt" class="block text-sm font-medium text-slate-700 mb-1">Département</label>
+            <select id="new_dpt" name="id_dpt" required class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none">
+                <option value="">Sélectionner un département</option>
+                {% for dpt in departements %}
+                <option value="{{ dpt.id_dpt }}">{{ dpt.nom_dpt }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="md:col-span-2 lg:col-span-3">
+            <button type="submit" class="bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-medium px-6 py-2 rounded-lg transition-all">
+                <i class="fa-solid fa-plus mr-2"></i> Créer et configurer la salle
+            </button>
+        </div>
+    </form>
+</div>
+{% endif %}
+
 <div class="bg-white border border-slate-100 rounded-2xl shadow-sm p-6 mb-8">
     <h2 class="text-lg font-semibold text-slate-800 mb-4"><i class="fa-solid fa-border-all mr-2 text-[#0ea5e9]"></i> Configuration du plan de salle</h2>
     
@@ -24,6 +63,7 @@
         <button id="generateGrid" class="bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-medium px-6 py-2 rounded-lg transition-all">
             <i class="fa-solid fa-grid mr-2"></i> Générer la grille
         </button>
+        <p class="mt-3 text-sm text-slate-600">Capacité (hors couloirs) : <strong id="seatCount">0</strong></p>
     </div>
     
     <div class="mb-6">
@@ -33,17 +73,17 @@
                 <div class="w-4 h-4 rounded" style="background-color: #4CAF50;"></div>
                 Siège normal
             </button>
-            <button type="button" id="tool-2" class="tool-btn flex items-center gap-2 px-4 py-2 rounded-lg border-2 border-blue-500 bg-white text-blue-500 font-medium transition-all">
-                <div class="w-4 h-4 rounded" style="background-color: #2196F3;"></div>
-                Bureau prof
-            </button>
             <button type="button" id="tool-3" class="tool-btn flex items-center gap-2 px-4 py-2 rounded-lg border-2 border-orange-500 bg-white text-orange-500 font-medium transition-all">
                 <div class="w-4 h-4 rounded" style="background-color: #FF9800;"></div>
                 PMR
             </button>
+            <button type="button" id="tool-4" class="tool-btn flex items-center gap-2 px-4 py-2 rounded-lg border-2 border-purple-500 bg-white text-purple-500 font-medium transition-all">
+                <div class="w-4 h-4 rounded" style="background-color: #9B59B6;"></div>
+                Tiers Temps
+            </button>
             <button type="button" id="tool-0" class="tool-btn flex items-center gap-2 px-4 py-2 rounded-lg border-2 border-gray-400 bg-white text-gray-600 font-medium transition-all">
                 <div class="w-4 h-4 rounded" style="background-color: #9E9E9E;"></div>
-                Vide
+                Couloir
             </button>
         </div>
         <p class="text-sm text-slate-600">Sélectionnez un type ci-dessus, puis cliquez sur les cases de la grille pour les appliquer.</p>
@@ -84,10 +124,10 @@
 
 <script>
 const typeColors = {
-    0: '#9E9E9E', // Vide
+    0: '#D1D5DB', // Couloir (vide)
     1: '#4CAF50', // Normal
-    2: '#2196F3', // Prof
-    3: '#FF9800'  // PMR
+    3: '#FF9800', // PMR
+    4: '#9B59B6'  // Tiers Temps
 };
 
 let selectedTool = 1; // Outil sélectionné par défaut (normal)
@@ -98,23 +138,18 @@ document.querySelectorAll('.tool-btn').forEach(btn => {
         // Retirer la classe active de tous les boutons
         document.querySelectorAll('.tool-btn').forEach(b => {
             b.classList.remove('active');
-            b.classList.remove('bg-green-500', 'bg-blue-500', 'bg-orange-500', 'bg-gray-400');
+            b.classList.remove('bg-green-500', 'bg-orange-500', 'bg-purple-500', 'bg-gray-400');
             b.classList.remove('text-white');
             b.classList.add('bg-white');
             const toolType = b.id.split('-')[1];
             if (toolType === '1') b.classList.add('text-green-500', 'border-green-500');
-            else if (toolType === '2') b.classList.add('text-blue-500', 'border-blue-500');
-            else if (toolType === '3') b.classList.add('text-orange-500', 'border-orange-500');
-            else if (toolType === '0') b.classList.add('text-gray-600', 'border-gray-400');
-        });
-
         // Ajouter la classe active au bouton cliqué
         this.classList.add('active');
         this.classList.remove('bg-white');
         const toolType = this.id.split('-')[1];
         if (toolType === '1') this.classList.add('bg-green-500', 'text-white');
-        else if (toolType === '2') this.classList.add('bg-blue-500', 'text-white');
         else if (toolType === '3') this.classList.add('bg-orange-500', 'text-white');
+        else if (toolType === '4') this.classList.add('bg-purple-500', 'text-white');
         else if (toolType === '0') this.classList.add('bg-gray-400', 'text-white');
 
         selectedTool = parseInt(toolType);
@@ -137,21 +172,61 @@ document.getElementById('gridContainer').style.display = 'block';
 document.getElementById('saveButton').style.display = 'block';
 {% endif %}
 
+function applyCellStyle(cell, type) {
+    const seatDiv = cell.querySelector('.content-area div');
+
+    cell.dataset.type = type;
+    seatDiv.textContent = getSeatText(type);
+    seatDiv.style.backgroundColor = typeColors[type];
+    seatDiv.style.color = type === 0 ? '#334155' : '#ffffff';
+    seatDiv.style.opacity = type === 0 ? '0.7' : '1';
+
+    if (type === 0) {
+        cell.style.backgroundColor = '#f8fafc';
+        cell.style.borderColor = '#94a3b8';
+        cell.style.borderStyle = 'dashed';
+        seatDiv.style.fontWeight = '700';
+    } else {
+        cell.style.backgroundColor = '#ffffff';
+        cell.style.borderColor = '#cbd5e1';
+        cell.style.borderStyle = 'solid';
+        seatDiv.style.fontWeight = '600';
+    }
+
+    if (type === 4) {
+        seatDiv.style.textTransform = 'uppercase';
+    } else {
+        seatDiv.style.textTransform = 'none';
+    }
+
+    updateSeatCount();
+}
+
+function updateSeatCount() {
+    const cells = document.querySelectorAll('.grid-cell');
+    let seats = 0;
+
+    cells.forEach(cell => {
+        const t = parseInt(cell.dataset.type);
+        if (t === 1 || t === 3 || t === 4) {
+            seats++;
+        }
+    });
+
+    document.getElementById('seatCount').textContent = seats;
+}
+
 function loadExistingConfig() {
     const cells = document.querySelectorAll('.grid-cell');
     cells.forEach(cell => {
         const x = parseInt(cell.dataset.x);
         const y = parseInt(cell.dataset.y);
         const siege = existingSieges.find(s => s.coord_x === x && s.coord_y === y);
-        const seatDiv = cell.querySelector('.content-area div');
+
         if (siege) {
-            cell.dataset.type = siege.type_siege;
-            seatDiv.textContent = getSeatText(siege.type_siege);
-            seatDiv.style.backgroundColor = typeColors[siege.type_siege];
+            applyCellStyle(cell, parseInt(siege.type_siege));
         } else {
-            cell.dataset.type = '0';
-            seatDiv.textContent = getSeatText(0);
-            seatDiv.style.backgroundColor = typeColors[0];
+            applyCellStyle(cell, 0);
         }
     });
 }
@@ -182,8 +257,6 @@ function generateGrid(rangs, cols) {
             td.className = 'grid-cell bg-white border-2 border-slate-200 rounded-xl p-2 text-center h-24 w-40 shadow-sm relative transition-all cursor-pointer';
             td.dataset.x = x;
             td.dataset.y = y;
-            td.dataset.type = '1'; // Par défaut normal
-            
             // Coordonnées
             const coordSpan = document.createElement('span');
             coordSpan.className = 'absolute top-1 left-2 text-[10px] font-bold text-slate-400';
@@ -197,18 +270,13 @@ function generateGrid(rangs, cols) {
             // Représentation du siège
             const seatDiv = document.createElement('div');
             seatDiv.className = 'text-slate-700 text-xs font-bold p-2 rounded shadow-sm w-full flex items-center justify-center';
-            seatDiv.textContent = getSeatText(1);
-            seatDiv.style.backgroundColor = typeColors[1];
-            
             contentArea.appendChild(seatDiv);
             td.appendChild(contentArea);
+
+            applyCellStyle(td, 1);
             
             td.addEventListener('click', function() {
-                // Appliquer l'outil sélectionné
-                this.dataset.type = selectedTool;
-                const seatDiv = this.querySelector('.content-area div');
-                seatDiv.textContent = getSeatText(selectedTool);
-                seatDiv.style.backgroundColor = typeColors[selectedTool];
+                applyCellStyle(this, selectedTool);
             });
             
             tr.appendChild(td);
@@ -219,10 +287,10 @@ function generateGrid(rangs, cols) {
 
 function getSeatText(type) {
     switch(type) {
-        case 0: return 'Vide';
+        case 0: return 'Couloir';
         case 1: return 'Siège normal';
-        case 2: return 'Bureau prof';
         case 3: return 'PMR';
+        case 4: return 'Tiers Temps';
         default: return 'Siège normal';
     }
 }
@@ -230,16 +298,37 @@ function getSeatText(type) {
 document.getElementById('gridForm').addEventListener('submit', function(e) {
     const grid = [];
     const rows = document.querySelectorAll('#gridBody tr');
-    
-    rows.forEach(row => {
+    const tierRows = new Set();
+
+    rows.forEach((row, rowIndex) => {
         const rowData = [];
         const cells = row.querySelectorAll('.grid-cell');
         cells.forEach(cell => {
-            rowData.push(parseInt(cell.dataset.type));
+            const type = parseInt(cell.dataset.type);
+            rowData.push(type);
+            if (type === 4) {
+                tierRows.add(rowIndex);
+            }
         });
         grid.push(rowData);
     });
-    
+
+    if (tierRows.size > 0) {
+        if (tierRows.size > 1) {
+            alert('Toutes les places Tiers Temps doivent être sur une seule rangée.');
+            e.preventDefault();
+            return;
+        }
+
+        const onlyTierRow = [...tierRows][0];
+        const totalRows = rows.length;
+        if (onlyTierRow !== 0 && onlyTierRow !== totalRows - 1) {
+            alert('Les places Tiers Temps doivent être sur la rangée du fond ou tout devant.');
+            e.preventDefault();
+            return;
+        }
+    }
+
     document.getElementById('gridInput').value = JSON.stringify(grid);
 });
 </script>

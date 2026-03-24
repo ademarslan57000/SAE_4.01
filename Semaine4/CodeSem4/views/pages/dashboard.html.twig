@@ -1,40 +1,161 @@
 {% extends 'layout/base.html.twig' %}
 
-{% block title %}{{ title }} - Placement IUT de Metz{% endblock %}
-
-{% block header_title %}{{ title }}{% endblock %}
+{% block title %}Tableau de bord - IUT de Metz{% endblock %}
+{% block header_title %}Tableau de bord{% endblock %}
 
 {% block content %}
+<div class="space-y-6">
 
-<div class="relative bg-gradient-to-r from-[#1a202c] via-[#1e3a5f] to-[#1a202c] rounded-2xl p-8 mb-8 overflow-hidden">
-    <div class="absolute top-0 right-0 w-64 h-64 rounded-full border border-white/10 -translate-y-1/2 translate-x-1/4"></div>
-    <div class="absolute bottom-0 right-1/4 w-48 h-48 rounded-full border border-white/10 translate-y-1/2"></div>
-    <div class="absolute top-1/2 right-10 w-32 h-32 rounded-full border border-white/10"></div>
-    
-    <div class="relative z-10 max-w-xl">
-        <h1 class="text-2xl font-bold text-white mb-3">Bienvenue sur Placement</h1>
-        <p class="text-slate-400 mb-6 leading-relaxed">
-            Gerez vos examens, salles et enseignants depuis un seul tableau de bord. Lancez un placement en quelques clics.
-        </p>
-        <a href="index.php?page=placement" class="inline-flex items-center gap-2 bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-medium px-5 py-3 rounded-xl transition-colors">
-            <i class="fa-solid fa-border-all"></i>
-            Nouveau placement
-            <i class="fa-solid fa-arrow-right text-sm"></i>
-        </a>
+    <div class="bg-slate-900 rounded-2xl p-8 relative overflow-hidden shadow-lg flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6">
+        <div class="relative z-10">
+            <h2 class="text-2xl md:text-3xl font-bold text-white mb-2">Bonjour, {{ user.prenom }} 👋</h2>
+            <p class="text-slate-400 text-sm md:text-base">Bienvenue sur votre espace de gestion des placements d'examens.</p>
+        </div>
+        <div class="relative z-10">
+            <a href="index.php?page=placement" class="bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-medium px-6 py-3 rounded-xl transition-all shadow-lg flex items-center gap-2">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> Nouveau placement
+            </a>
+        </div>
+        <div class="absolute -right-10 -top-10 w-64 h-64 rounded-full border border-slate-700/50"></div>
+        <div class="absolute right-40 -bottom-20 w-40 h-40 rounded-full border border-slate-700/50"></div>
+    </div>
+
+    {% if user.admin == 1 %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
+        
+        <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm flex items-center gap-5 hover:shadow-md transition-all">
+            <div class="w-14 h-14 bg-blue-50 text-blue-500 rounded-xl flex items-center justify-center text-2xl">
+                <i class="fa-solid fa-user-graduate"></i>
+            </div>
+            <div>
+                <p class="text-3xl font-black text-slate-800">{{ stats.etudiants }}</p>
+                <p class="text-sm text-slate-500 font-medium">Étudiants</p>
+            </div>
+        </div>
+
+        <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm flex items-center gap-5 hover:shadow-md transition-all">
+            <div class="w-14 h-14 bg-indigo-50 text-indigo-500 rounded-xl flex items-center justify-center text-2xl">
+                <i class="fa-solid fa-chalkboard-user"></i>
+            </div>
+            <div>
+                <p class="text-3xl font-black text-slate-800">{{ stats.enseignants }}</p>
+                <p class="text-sm text-slate-500 font-medium">Enseignants</p>
+            </div>
+        </div>
+        
+        <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm flex items-center gap-5 hover:shadow-md transition-all">
+            <div class="w-14 h-14 bg-emerald-50 text-emerald-500 rounded-xl flex items-center justify-center text-2xl">
+                <i class="fa-solid fa-chair"></i>
+            </div>
+            <div>
+                <p class="text-3xl font-black text-slate-800">{{ stats.salles }}</p>
+                <p class="text-sm text-slate-500 font-medium">Salles gérées</p>
+            </div>
+        </div>
+
+        <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm flex items-center gap-5 hover:shadow-md transition-all">
+            <div class="w-14 h-14 bg-amber-50 text-amber-500 rounded-xl flex items-center justify-center text-2xl">
+                <i class="fa-solid fa-layer-group"></i>
+            </div>
+            <div>
+                <p class="text-3xl font-black text-slate-800">{{ stats.promotions }}</p>
+                <p class="text-sm text-slate-500 font-medium">Promotions</p>
+            </div>
+        </div>
+
+    </div>
+    {% endif %}
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <div class="lg:col-span-1 flex flex-col gap-6">
+            
+            <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1 bg-[#0ea5e9]"></div>
+                <h3 class="font-bold text-slate-800 mb-5 flex items-center gap-2">
+                    <i class="fa-solid fa-id-badge text-slate-400"></i> Mon Profil
+                </h3>
+                
+                <div class="flex items-center gap-4 mb-5 border-b border-slate-100 pb-5">
+                    <div class="w-12 h-12 bg-[#0ea5e9]/10 text-[#0ea5e9] rounded-xl flex items-center justify-center text-lg font-bold">
+                        {{ user.prenom|first }}{{ user.nom|first }}
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-slate-800 leading-tight">{{ user.prenom }} {{ user.nom }}</h4>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 bg-slate-100 px-2 py-0.5 rounded mt-1 inline-block">
+                            {% if user.admin == 1 %}Administrateur{% else %}Enseignant{% endif %}
+                        </span>
+                    </div>
+                </div>
+                
+                <a href="index.php?page=edit_profile" class="w-full flex items-center justify-center gap-2 bg-slate-50 hover:bg-[#0ea5e9] text-slate-600 hover:text-white font-medium px-4 py-2.5 rounded-xl transition-all text-sm border border-slate-200 hover:border-[#0ea5e9]">
+                    <i class="fa-solid fa-pen"></i> Modifier mon profil
+                </a>
+            </div>
+
+            {% if user.admin == 1 %}
+            <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm flex-1">
+                <h3 class="font-bold text-slate-800 mb-5 flex items-center gap-2">
+                    <i class="fa-solid fa-lock text-amber-500"></i> Administration
+                </h3>
+                <div class="space-y-3">
+                    <a href="index.php?page=salles" class="w-full flex items-center gap-4 p-3 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-100 transition-all group">
+                        <div class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-500 flex items-center justify-center group-hover:scale-110 transition-transform shadow-sm"><i class="fa-solid fa-chair"></i></div>
+                        <div class="text-sm font-medium text-slate-700">Gérer les salles</div>
+                    </a>
+                    <a href="index.php?page=promotions" class="w-full flex items-center gap-4 p-3 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-100 transition-all group">
+                        <div class="w-10 h-10 rounded-lg bg-purple-50 text-purple-500 flex items-center justify-center group-hover:scale-110 transition-transform shadow-sm"><i class="fa-solid fa-graduation-cap"></i></div>
+                        <div class="text-sm font-medium text-slate-700">Gérer les promotions</div>
+                    </a>
+                    <a href="index.php?page=batiments" class="w-full flex items-center gap-4 p-3 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-100 transition-all group">
+                        <div class="w-10 h-10 rounded-lg bg-orange-50 text-orange-500 flex items-center justify-center group-hover:scale-110 transition-transform shadow-sm"><i class="fa-solid fa-building"></i></div>
+                        <div class="text-sm font-medium text-slate-700">Gérer les bâtiments</div>
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+
+        <div class="lg:col-span-2">
+            <div class="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm h-full flex flex-col">
+                <div class="flex justify-between items-center mb-6 border-b border-slate-100 pb-4">
+                    <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-clock-rotate-left text-slate-400"></i> Mon activité récente
+                    </h3>
+                </div>
+                
+                <div class="flex-1 min-h-[300px] flex flex-col gap-2">
+                    {% if activites is empty %}
+                        <div class="text-slate-500 text-sm text-center py-10">
+                            Aucune activité récente
+                        </div>
+                    {% else %}
+                        {% for act in activites %}
+                            <div class="flex items-center justify-between p-3 hover:bg-slate-50 rounded-xl transition-all border border-transparent hover:border-slate-100 group">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-12 h-12 bg-indigo-50 text-indigo-500 rounded-xl flex items-center justify-center group-hover:bg-indigo-500 group-hover:text-white transition-colors shadow-sm">
+                                        <i class="fa-solid fa-calendar-check"></i>
+                                    </div>
+                                    <div>
+                                        <p class="font-bold text-sm text-slate-800">
+                                            {{ act.titre is not empty ? act.titre : 'Examen sans nom' }}
+                                        </p>
+                                        <p class="text-xs text-slate-500 mt-0.5">Prévu pour le {{ act.date_fr }}</p>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col items-end gap-1.5">
+                                    <span class="text-[10px] font-bold text-slate-400 bg-white px-2 py-0.5 rounded-full border border-slate-200 shadow-sm">
+                                        ID: {{ act.id_devoir }}
+                                    </span>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
     </div>
 </div>
-
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-    <div>
-    <h3 class="text-lg font-bold text-slate-800 mb-4">Activité récente</h3>
-    <div id="liste-activites" class="bg-white border border-slate-100 rounded-2xl p-2 shadow-sm">
-        <div class="p-4 text-slate-400 text-sm text-center">Chargement des activités...</div>
-    </div>
-</div>
-    
-</div>
-
-<script src="assets/dashboard.js"></script>
-
 {% endblock %}
-
