@@ -1,0 +1,70 @@
+{% extends 'layout/base.html.twig' %}
+
+{% block title %}Groupes de la promotion - IUT de Metz{% endblock %}
+{% block header_title %}Groupes : {{ promo.getNomPromo() }} ({{ promo.getAnnee() }}){% endblock %}
+
+{% block content %}
+<div class="mb-8 flex justify-between items-center">
+    <a href="index.php?page=promotions" class="text-slate-500 hover:text-[#0ea5e9] flex items-center gap-2 transition-colors font-medium">
+        <i class="fa-solid fa-arrow-left"></i> Retour aux promotions
+    </a>
+</div>
+
+<div class="flex overflow-x-auto gap-6 pb-6 snap-x">
+    
+    {% for groupe in groupes %}
+        <div class="min-w-[320px] w-[320px] bg-slate-50/70 border border-slate-200 rounded-2xl flex flex-col h-[75vh] shadow-sm snap-start">
+            
+            <div class="p-4 border-b border-slate-200 bg-white rounded-t-2xl flex justify-between items-center shadow-sm z-10 shrink-0">
+                <h3 class="font-bold text-slate-800 text-lg">{{ groupe.getNomGroupe() }}</h3>
+                <span class="bg-indigo-50 text-indigo-600 text-xs font-bold px-3 py-1.5 rounded-full border border-indigo-100">
+                    {{ etudiantsParGroupe[groupe.getIdGroupe()]|length }} <i class="fa-solid fa-user ml-1 text-[10px]"></i>
+                </span>
+            </div>
+
+            <div class="p-3 overflow-y-auto flex-1 space-y-2 custom-scrollbar">
+                {% for etudiant in etudiantsParGroupe[groupe.getIdGroupe()] %}
+                    <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3 hover:border-[#0ea5e9] transition-all group">
+                        
+                        <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-sm font-bold group-hover:bg-[#0ea5e9]/10 group-hover:text-[#0ea5e9] transition-colors shrink-0">
+                            {{ etudiant.getPrenomEtudiant()|first|upper }}{{ etudiant.getNomEtudiant()|first|upper }}
+                        </div>
+                        
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-bold text-slate-800 truncate">
+                                {{ etudiant.getNomEtudiant()|upper }} {{ etudiant.getPrenomEtudiant() }}
+                            </p>
+                            
+                            <div class="flex gap-1.5 mt-1">
+                                {% if etudiant.getTiersTemps() %}
+                                    <span class="text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-bold" title="Tiers-temps">TT</span>
+                                {% endif %}
+                                {% if etudiant.getMobReduite() %}
+                                    <span class="text-[10px] bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded font-bold" title="Mobilité réduite">PMR</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="text-center p-6 mt-4 text-slate-400 text-sm italic">
+                        Aucun étudiant assigné.
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% else %}
+        <div class="w-full text-center py-16 bg-white rounded-2xl border border-slate-100 shadow-sm text-slate-500">
+            <i class="fa-solid fa-users-slash text-5xl mb-4 text-slate-200 block"></i>
+            Aucun groupe n'a été créé pour cette promotion.
+        </div>
+    {% endfor %}
+    
+</div>
+
+<style>
+    .custom-scrollbar::-webkit-scrollbar { width: 5px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    .custom-scrollbar:hover::-webkit-scrollbar-thumb { background: #94a3b8; }
+</style>
+{% endblock %}

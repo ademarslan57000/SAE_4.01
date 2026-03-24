@@ -47,6 +47,19 @@ class GroupeDAO
 
         return null;
     }
+    public function getByPromo($id_promo)
+    {
+        $query = "SELECT * FROM groupe WHERE id_promo = :id_promo ORDER BY nom_groupe";
+        $stmt = $this->pdo->prepare($query);
+        $stmt->bindValue(':id_promo', $id_promo, PDO::PARAM_INT);
+        $stmt->execute();
+
+        $groupes = [];
+        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            $groupes[] = new Groupe($row['id_groupe'], $row['nom_groupe'], $row['id_promo']);
+        }
+        return $groupes;
+    }
 
     public function getAll()
     {

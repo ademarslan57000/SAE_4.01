@@ -71,36 +71,7 @@
             </nav>
         </div>
 
-        <div class="p-4 border-t border-slate-700/50">
-            {% if user %}
-                <div class="flex items-center justify-between hover:bg-slate-800 p-2 rounded-lg transition-colors">
-                    <div class="flex items-center gap-3">
-                        <div class="w-8 h-8 rounded-full bg-blue-800 text-white flex items-center justify-center text-xs font-bold">
-                            {{ user.nom[0]|upper ~ (user.prenom[0]|upper) }}
-                        </div>
-                        <div class="overflow-hidden">
-                            <p class="text-sm font-medium text-white">{{ user.prenom }} {{ user.nom }}</p>
-                            <p class="text-xs text-slate-400 truncate w-24">{{ user.login }}</p>
-                        </div>
-                    </div>
-                    <div class="flex gap-2">
-                        <a href="index.php?page=profile" class="text-slate-300 hover:text-white text-xs">Profil</a>
-                        <a href="index.php?page=logout" class="text-slate-300 hover:text-white text-xs">Logout</a>
-                    </div>
-                </div>
-            {% else %}
-                <a href="index.php?page=login" class="flex items-center justify-between hover:bg-slate-800 p-2 rounded-lg cursor-pointer transition-colors">
-                    <div class="flex items-center gap-3">
-                        <div class="w-8 h-8 rounded-full bg-blue-800 text-white flex items-center justify-center text-xs font-bold">VI</div>
-                        <div class="overflow-hidden">
-                            <p class="text-sm font-medium text-white">Visiteur</p>
-                            <p class="text-xs text-slate-400 truncate w-24">Non connecté</p>
-                        </div>
-                    </div>
-                    <i class="fa-solid fa-arrow-right-from-bracket text-slate-500 hover:text-white"></i>
-                </a>
-            {% endif %}
-        </div>
+        {# L'ancien bloc profil a été retiré d'ici #}
 
     </aside>
 
@@ -110,7 +81,40 @@
             <h2 class="text-xl font-bold text-slate-800">
                 {% block header_title %}Tableau de bord{% endblock %}
             </h2>
-            </header>
+            
+            {# --- NOUVEAU BLOC PROFIL EN HAUT À DROITE --- #}
+            <div>
+                {% if user %}
+                    <a href="index.php?page=profile" class="flex items-center gap-3 hover:bg-slate-50 p-2 pr-4 rounded-xl transition-all border border-transparent hover:border-slate-200 group cursor-pointer">
+                        <div class="hidden sm:block text-right">
+                            <p class="text-sm font-bold text-slate-800 leading-none">{{ user.prenom }} {{ user.nom }}</p>
+                            <p class="text-xs text-slate-500 mt-1">
+                                {% if user.admin == 1 %}
+                                    <i class="fa-solid fa-shield-halved text-blue-500 mr-1"></i> Admin
+                                {% else %}
+                                    <i class="fa-solid fa-chalkboard-user text-slate-400 mr-1"></i> Enseignant
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-sm shadow-sm group-hover:scale-105 transition-transform">
+                            {{ user.nom[0]|upper }}{{ user.prenom[0]|upper }}
+                        </div>
+                    </a>
+                {% else %}
+                    <a href="index.php?page=login" class="flex items-center gap-3 hover:bg-slate-50 p-2 pr-4 rounded-xl transition-all border border-transparent hover:border-slate-200 group cursor-pointer">
+                        <div class="hidden sm:block text-right">
+                            <p class="text-sm font-bold text-slate-800 leading-none">Visiteur</p>
+                            <p class="text-xs text-slate-500 mt-1">Non connecté</p>
+                        </div>
+                        <div class="w-10 h-10 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-sm shadow-sm">
+                            VI
+                        </div>
+                    </a>
+                {% endif %}
+            </div>
+            {# --- FIN NOUVEAU BLOC PROFIL --- #}
+
+        </header>
 
         <main class="flex-1 overflow-x-hidden overflow-y-auto p-8">
             {% block content %}
@@ -120,45 +124,45 @@
     </div>
 
     <div id="custom-delete-modal" class="fixed inset-0 z-50 hidden items-center justify-center">
-    <div class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity" onclick="closeDeleteModal()"></div>
-    
-    <div class="bg-white rounded-2xl p-6 w-full max-w-sm mx-4 relative z-10 shadow-xl transform transition-all scale-95 opacity-0 duration-200" id="delete-modal-content">
-        <div class="flex flex-col items-center text-center">
-            
-            <div class="w-14 h-14 bg-red-50 text-red-500 rounded-full flex items-center justify-center mb-4 text-2xl shadow-inner">
-                <i class="fa-solid fa-trash-can"></i>
-            </div>
-            
-            <h3 class="text-lg font-bold text-slate-800 mb-2">Confirmer la suppression</h3>
-            <p class="text-sm text-slate-500 mb-6" id="delete-modal-message">
-                Êtes-vous sûr de vouloir supprimer cet élément ?
-            </p>
-            
-            <div class="flex items-center justify-center gap-3 w-full">
-                <button onclick="closeDeleteModal()" class="w-1/2 px-4 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-all">
-                    Annuler
-                </button>
-                <a href="#" id="delete-modal-btn" class="w-1/2 px-4 py-2.5 text-sm font-medium text-white bg-red-500 rounded-xl hover:bg-red-600 transition-all shadow-sm">
-                    Oui, supprimer
-                </a>
+        <div class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity" onclick="closeDeleteModal()"></div>
+        
+        <div class="bg-white rounded-2xl p-6 w-full max-w-sm mx-4 relative z-10 shadow-xl transform transition-all scale-95 opacity-0 duration-200" id="delete-modal-content">
+            <div class="flex flex-col items-center text-center">
+                
+                <div class="w-14 h-14 bg-red-50 text-red-500 rounded-full flex items-center justify-center mb-4 text-2xl shadow-inner">
+                    <i class="fa-solid fa-trash-can"></i>
+                </div>
+                
+                <h3 class="text-lg font-bold text-slate-800 mb-2">Confirmer la suppression</h3>
+                <p class="text-sm text-slate-500 mb-6" id="delete-modal-message">
+                    Êtes-vous sûr de vouloir supprimer cet élément ?
+                </p>
+                
+                <div class="flex items-center justify-center gap-3 w-full">
+                    <button onclick="closeDeleteModal()" class="w-1/2 px-4 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-all">
+                        Annuler
+                    </button>
+                    <a href="#" id="delete-modal-btn" class="w-1/2 px-4 py-2.5 text-sm font-medium text-white bg-red-500 rounded-xl hover:bg-red-600 transition-all shadow-sm">
+                        Oui, supprimer
+                    </a>
+                </div>
             </div>
         </div>
     </div>
-</div>
 
-<div id="toast-success" class="fixed top-6 left-1/2 transform -translate-x-1/2 z-[100] hidden items-center w-full max-w-sm p-4 text-emerald-800 bg-emerald-50 border border-emerald-300 rounded-2xl shadow-xl transition-all duration-500 -translate-y-10 opacity-0">
-    <div class="inline-flex items-center justify-center flex-shrink-0 w-10 h-10 text-emerald-600 bg-emerald-100 rounded-xl shadow-inner">
-        <i class="fa-solid fa-check text-xl"></i>
+    <div id="toast-success" class="fixed top-6 left-1/2 transform -translate-x-1/2 z-[100] hidden items-center w-full max-w-sm p-4 text-emerald-800 bg-emerald-50 border border-emerald-300 rounded-2xl shadow-xl transition-all duration-500 -translate-y-10 opacity-0">
+        <div class="inline-flex items-center justify-center flex-shrink-0 w-10 h-10 text-emerald-600 bg-emerald-100 rounded-xl shadow-inner">
+            <i class="fa-solid fa-check text-xl"></i>
+        </div>
+        <div class="ml-4 text-sm font-medium leading-tight" id="toast-success-message">
+            Action réalisée avec succès !
+        </div>
+        
+        <button type="button" onclick="closeToast()" class="ml-auto -mx-1.5 -my-1.5 bg-emerald-50 text-emerald-500 rounded-xl focus:ring-2 focus:ring-emerald-400 p-1.5 hover:bg-emerald-100 inline-flex h-8 w-8 items-center justify-center transition-all">
+            <span class="sr-only">Fermer</span>
+            <i class="fa-solid fa-xmark"></i>
+        </button>
     </div>
-    <div class="ml-4 text-sm font-medium leading-tight" id="toast-success-message">
-        Action réalisée avec succès !
-    </div>
-    
-    <button type="button" onclick="closeToast()" class="ml-auto -mx-1.5 -my-1.5 bg-emerald-50 text-emerald-500 rounded-xl focus:ring-2 focus:ring-emerald-400 p-1.5 hover:bg-emerald-100 inline-flex h-8 w-8 items-center justify-center transition-all">
-        <span class="sr-only">Fermer</span>
-        <i class="fa-solid fa-xmark"></i>
-    </button>
-</div>
 
     <script src="assets/base.js"></script>
 </body>

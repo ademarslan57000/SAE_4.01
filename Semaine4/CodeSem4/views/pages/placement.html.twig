@@ -4,7 +4,46 @@
 {% block header_title %}Nouveau Placement{% endblock %}
 
 {% block content %}
-<div class="max-w-2xl bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden p-8">
+
+{% if error %}
+<div id="toast-error" class="fixed top-6 left-1/2 transform -translate-x-1/2 z-[100] flex items-center w-full max-w-md p-4 text-red-800 bg-red-50 border border-red-300 rounded-2xl shadow-2xl animate-toast-down">
+    <div class="inline-flex items-center justify-center flex-shrink-0 w-10 h-10 text-red-600 bg-red-100 rounded-xl shadow-inner">
+        <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+    </div>
+    <div class="ml-4 text-sm font-medium leading-tight">
+        {{ error }}
+    </div>
+    
+    <button type="button" onclick="closeErrorToast()" class="ml-auto -mx-1.5 -my-1.5 bg-red-50 text-red-500 rounded-xl hover:bg-red-100 inline-flex h-8 w-8 items-center justify-center transition-all">
+        <i class="fa-solid fa-xmark"></i>
+    </button>
+</div>
+
+<script>
+    function closeErrorToast() {
+        const toast = document.getElementById('toast-error');
+        if(toast) {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translate(-50%, -20px)';
+            toast.style.transition = 'all 0.3s ease';
+            setTimeout(() => toast.remove(), 300);
+        }
+    }
+    setTimeout(closeErrorToast, 7000);
+</script>
+
+<style>
+    @keyframes toast-down {
+        from { transform: translate(-50%, -100%); opacity: 0; }
+        to { transform: translate(-50%, 0); opacity: 1; }
+    }
+    .animate-toast-down {
+        animation: toast-down 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+</style>
+{% endif %}
+
+<div class="max-w-2xl bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden p-8 mt-4">
     
     <div class="mb-8 border-b border-slate-100 pb-6">
         <h2 class="text-xl font-bold text-slate-800">Étape 1 : Informations de l'examen</h2>
@@ -16,27 +55,27 @@
             
             <div>
                 <label for="nom_devoir" class="block text-sm font-medium text-slate-700 mb-2">Nom de l'examen (Matière)</label>
-                <input type="text" id="nom_devoir" name="nom_devoir" required placeholder="Ex: Partiel Développement Web" 
-                       class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] focus:border-[#0ea5e9] outline-none transition-all">
+                <input type="text" id="nom_devoir" name="nom_devoir" required placeholder="Ex: Partiel Développement Web" value="{{ val_nom }}"
+                       class="w-full px-4 py-2.5 border {% if error %}border-red-300 focus:ring-red-500{% else %}border-slate-300 focus:ring-[#0ea5e9]{% endif %} rounded-xl focus:ring-2 focus:border-transparent outline-none transition-all">
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
                     <label for="date_devoir" class="block text-sm font-medium text-slate-700 mb-2">Date</label>
-                    <input type="date" id="date_devoir" name="date_devoir" required 
-                           class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] focus:border-[#0ea5e9] outline-none transition-all text-slate-700">
+                    <input type="date" id="date_devoir" name="date_devoir" required value="{{ val_date }}"
+                           class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] outline-none transition-all text-slate-700">
                 </div>
 
                 <div>
                     <label for="heure_devoir" class="block text-sm font-medium text-slate-700 mb-2">Début du devoir</label>
-                    <input type="time" id="heure_devoir" name="heure_devoir" required 
-                           class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] focus:border-[#0ea5e9] outline-none transition-all text-slate-700">
+                    <input type="time" id="heure_devoir" name="heure_devoir" required value="{{ val_heure }}"
+                           class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] outline-none transition-all text-slate-700">
                 </div>
 
                 <div>
                     <label for="duree_devoir" class="block text-sm font-medium text-slate-700 mb-2">Durée</label>
-                    <input type="time" id="duree_devoir" name="duree_devoir" required value="02:00"
-                           class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] focus:border-[#0ea5e9] outline-none transition-all text-slate-700">
+                    <input type="time" id="duree_devoir" name="duree_devoir" required value="{{ val_duree }}"
+                           class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] outline-none transition-all text-slate-700">
                 </div>
             </div>
 

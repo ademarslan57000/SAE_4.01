@@ -34,6 +34,15 @@ require_once __DIR__ . '/../src/Core/classes/Promotion.DAO.class.php';
 require_once __DIR__ . '/../src/Core/classes/Salle.class.php';
 require_once __DIR__ . '/../src/Core/classes/Salle.DAO.class.php';
 
+require_once __DIR__ . '/../src/Core/classes/Etudiant.class.php';
+require_once __DIR__ . '/../src/Core/classes/Etudiant.DAO.class.php';
+
+require_once __DIR__ . '/../src/Core/classes/Groupe.class.php';
+require_once __DIR__ . '/../src/Core/classes/Groupe.DAO.class.php';
+
+require_once __DIR__ . '/../src/Core/classes/Salle.class.php';
+require_once __DIR__ . '/../src/Core/classes/Salle.DAO.class.php';
+
 $pdo = getPDO();
 
 $loader = new FilesystemLoader(__DIR__ . '/../views');
@@ -104,9 +113,31 @@ if (in_array($page, $pagesAdmin)) {
 }
 // ------------------------------------
 
+$json = json_decode(file_get_contents('php://input'), true);
+
 // --- 3. LE ROUTEUR (SWITCH) ---
 switch ($page) {
-    case 'dashboard':
+   case 'dashboard':
+        // On récupère l'ID du prof connecté
+        $prof_id = $_SESSION['prof_id'] ?? 0;
+
+        // On va chercher SES activités directement en brut !
+        $stmtAct = $pdo->prepare("
+            SELECT 
+                nom_devoir as titre, 
+                DATE_FORMAT(date_devoir, '%d/%m/%Y') as date_fr,
+                id_devoir,
+                date_devoir
+            FROM devoir 
+            WHERE date_devoir IS NOT NULL 
+              AND date_devoir != '0000-00-00'
+              AND id_ens = :prof_id
+            ORDER BY ABS(DATEDIFF(date_devoir, NOW())) ASC
+            LIMIT 5
+        ");
+        $stmtAct->execute(['prof_id' => $prof_id]);
+        $activites = $stmtAct->fetchAll(PDO::FETCH_ASSOC);
+
         echo $twig->render('pages/dashboard.html.twig', [
             'title' => 'Tableau de bord',
             'stats' => [
@@ -115,6 +146,7 @@ switch ($page) {
                 'promotions' => 6
             ],
             'user' => $user,
+            'activites' => $activites, // <-- On envoie les données brutes à Twig
             'base_url' => $baseUrl,
         ]);
         break;
@@ -233,6 +265,8 @@ switch ($page) {
             header('Location: ' . $baseUrl . '?page=login');
             exit;
         }
+
+
         echo $twig->render('pages/profile.html.twig', [
             'title' => 'Profil',
             'user' => $user,
@@ -475,6 +509,107 @@ switch ($page) {
         ]);
         break;
 
+    case 'voir_groupes':
+        if (!isset($_GET['id'])) {
+            header('Location: index.php?page=promotions');
+            exit;
+        }
+        $id_promo = (int) $_GET['id'];
+        $groupeDAO = new GroupeDAO($pdo);
+        $etudiantDAO = new EtudiantDAO($pdo);
+
+        // --- NOUVEAU : Traitement de la modification de l'étudiant ---
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'modifier_etudiant') {
+            $id_etu = (int) $_POST['id_etudiant'];
+            $nom = trim($_POST['nom'] ?? '');
+            $prenom = trim($_POST['prenom'] ?? '');
+            $demigr = trim($_POST['demigr'] ?? ''); // Optionnel selon ton form
+            $tt = isset($_POST['tiers_temps']) ? 1 : 0;
+            $pmr = isset($_POST['mob_reduite']) ? 1 : 0;
+
+            if ($id_etu > 0 && !empty($nom) && !empty($prenom)) {
+                // On récupère l'objet complet pour ne pas perdre l'id_groupe et est_actif
+                $etu = $etudiantDAO->getById($id_etu);
+                if ($etu) {
+                    $etuUpdate = new Etudiant(
+                        $id_etu,
+                        $nom,
+                        $prenom,
+                        $etu->getIdGroupe(), // On garde le groupe actuel
+                        $demigr,
+                        $tt,
+                        $pmr,
+                        $etu->getEstActif() // On garde l'état actif
+                    );
+                    $etudiantDAO->update($etuUpdate);
+
+                    // Redirection pour éviter le renvoi de formulaire, avec message de succès
+                    header("Location: index.php?page=voir_groupes&id=$id_promo&success=2");
+                    exit;
+                }
+            }
+        }
+
+        // --- CODE EXISTANT (Récupération des données) ---
+        $promotionDAO = new PromotionDAO($pdo);
+        $promo = $promotionDAO->getById($id_promo);
+        if (!$promo) {
+            header('Location: index.php?page=promotions');
+            exit;
+        }
+
+        $groupes = $groupeDAO->getByPromo($id_promo);
+        $etudiantsParGroupe = [];
+        foreach ($groupes as $groupe) {
+            $etudiantsParGroupe[$groupe->getIdGroupe()] = $etudiantDAO->getByGroupe($groupe->getIdGroupe());
+        }
+
+        echo $twig->render('pages/voir_groupes.html.twig', [
+            'title' => 'Groupes - ' . $promo->getNomPromo(),
+            'promo' => $promo,
+            'groupes' => $groupes,
+            'etudiantsParGroupe' => $etudiantsParGroupe,
+            'user' => $user
+        ]);
+        break;
+
+    // --- MINI-API 1 : Drag & Drop (Déplacer un étudiant) ---
+    case 'api_deplacer_etudiant':
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && $user) {
+            $id_etu = (int) $json['id_etudiant'];
+            $id_grp = (int) $json['id_groupe'];
+
+            $etudiantDAO = new EtudiantDAO($pdo);
+            $success = $etudiantDAO->updateGroup($id_etu, $id_grp);
+
+            header('Content-Type: application/json');
+            echo json_encode(['success' => $success]);
+            exit;
+        }
+        break;
+
+    // --- MINI-API 2 : Récupérer infos étudiant (pour la modale) ---
+    case 'api_get_etudiant':
+        if (isset($_GET['id']) && $user) {
+            $id = (int) $_GET['id'];
+            $etudiantDAO = new EtudiantDAO($pdo);
+            $etu = $etudiantDAO->getById($id);
+
+            if ($etu) {
+                header('Content-Type: application/json');
+                echo json_encode([
+                    'id' => $etu->getIdEtudiant(),
+                    'nom' => $etu->getNomEtudiant(),
+                    'prenom' => $etu->getPrenomEtudiant(),
+                    'tt' => $etu->getTiersTemps(),
+                    'pmr' => $etu->getMobReduite()
+                ]);
+                exit;
+            }
+        }
+        http_response_code(404);
+        exit;
+
     case 'salles':
         $salleDAO = new SalleDAO($pdo);
 
@@ -489,7 +624,7 @@ switch ($page) {
 
             $nouvelleSalle = new Salle(null, $nom_salle, $etage, $id_bat, $id_dpt, $capacite, $intercal);
             $salleDAO->create($nouvelleSalle);
-            $id_salle = $nouvelleSalle->getId(); // Assuming setId is called in create
+            $id_salle = $nouvelleSalle->getId();
             header('Location: index.php?page=config_salle&id=' . $id_salle);
             exit;
         }
@@ -502,8 +637,6 @@ switch ($page) {
             $id_bat = (int) $_POST['id_bat'];
             $capacite = (int) $_POST['capacite'];
             $intercal = isset($_POST['intercal']) ? 1 : 0;
-
-            // Récupérer la salle existante pour conserver l'id_dpt
             $salleExistante = $salleDAO->getById($id);
             $id_dpt = $salleExistante->getIdDpt();
 
@@ -533,8 +666,6 @@ switch ($page) {
         break;
 
     case 'config_salle':
-        require_once __DIR__ . '/../src/Core/classes/Salle.class.php';
-        require_once __DIR__ . '/../src/Core/classes/Salle.DAO.class.php';
         $salleDAO = new SalleDAO($pdo);
 
         $id_salle = (int) ($_GET['id'] ?? 0);
@@ -591,38 +722,73 @@ switch ($page) {
         break;
 
     case 'placement':
-        // --- ACTION : CRÉER L'EXAMEN (Étape 1) ---
+        $error = null;
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $nom_devoir = trim($_POST['nom_devoir'] ?? '');
             $date_devoir = $_POST['date_devoir'] ?? '';
             $heure_devoir = $_POST['heure_devoir'] ?? '';
             $duree_devoir = $_POST['duree_devoir'] ?? '';
 
-            if (!empty($nom_devoir) && !empty($date_devoir)) {
-                $stmt = $pdo->prepare("INSERT INTO devoir (nom_devoir, date_devoir, heure_devoir, duree_devoir) VALUES (:nom, :date, :heure, :duree)");
-                $stmt->execute([
-                    'nom' => $nom_devoir,
-                    'date' => $date_devoir,
-                    'heure' => $heure_devoir,
-                    'duree' => $duree_devoir
-                ]);
+            $aujourdhui = date('Y-m-d');
 
-                // 🌟 L'ASTUCE EST ICI : On récupère l'ID qu'on vient tout juste de créer
-                $id_nouveau_devoir = $pdo->lastInsertId();
+            $start_timestamp = strtotime($heure_devoir);
+            $duree_parts = explode(':', $duree_devoir);
+            $end_timestamp = 0;
+            $heure_fin_estimee = '';
 
-                // On glisse cet ID dans l'URL pour la page suivante
-                header('Location: index.php?page=nouveau_placement&id_devoir=' . $id_nouveau_devoir . '&success=' . urlencode('Examen créé ! Étape 2 : Sélectionnez la salle et les étudiants.'));
-                exit;
+            if (count($duree_parts) >= 2) {
+                $duree_secondes = ((int) $duree_parts[0] * 3600) + ((int) $duree_parts[1] * 60);
+                $end_timestamp = $start_timestamp + $duree_secondes;
+                $heure_fin_estimee = date('H:i', $end_timestamp);
+            }
+
+            if (empty($nom_devoir) || empty($date_devoir) || empty($heure_devoir) || empty($duree_devoir)) {
+                $error = "Veuillez remplir tous les champs obligatoires.";
+            } elseif ($date_devoir < $aujourdhui) {
+                $error = "Impossible : La date de l'examen est déjà passée.";
+            } elseif ($heure_devoir < '08:00') {
+                $error = "L'IUT est fermé. L'examen ne peut pas commencer avant 08h00.";
+            } elseif ($heure_fin_estimee > '18:00') {
+                $error = "L'examen termine trop tard (Fin estimée : " . $heure_fin_estimee . "). Il doit finir avant 18h00.";
+            } elseif ($duree_secondes <= 0) {
+                $error = "Erreur : La durée de l'examen ne peut pas être de 0 minute.";
+            } elseif ($duree_secondes > (4 * 3600)) {
+                // 4 * 3600 secondes = 4 heures
+                $error = "La durée est trop longue. Le règlement des études limite un examen continu à 4h00 maximum.";
+            } elseif (mb_strlen($nom_devoir) > 100) {
+                $error = "Le nom de l'examen est trop long (100 caractères max).";
+            } else {
+                try {
+                    $stmt = $pdo->prepare("INSERT INTO devoir (nom_devoir, date_devoir, heure_devoir, duree_devoir, id_ens) VALUES (:nom, :date, :heure, :duree, :id_ens)");
+                    $stmt->execute([
+                        'nom' => $nom_devoir,
+                        'date' => $date_devoir,
+                        'heure' => $heure_devoir,
+                        'duree' => $duree_devoir,
+                        'id_ens' => $_SESSION['prof_id']
+                    ]);
+
+                    $id_nouveau_devoir = $pdo->lastInsertId();
+
+                    header('Location: index.php?page=nouveau_placement&id_devoir=' . $id_nouveau_devoir . '&success=' . urlencode('Examen créé ! Étape 2 : Configurez le placement.'));
+                    exit;
+                } catch (PDOException $e) {
+                    $error = "Erreur de base de données : " . $e->getMessage();
+                }
             }
         }
 
-        // --- AFFICHAGE DU FORMULAIRE ---
+        // --- AFFICHAGE DU FORMULAIRE ÉTAPE 1 ---
         echo $twig->render('pages/placement.html.twig', [
             'title' => 'Nouveau Placement',
-            'user' => $user
+            'user' => $user,
+            'error' => $error,
+            'val_nom' => $nom_devoir ?? '',
+            'val_date' => $date_devoir ?? '',
+            'val_heure' => $heure_devoir ?? '',
+            'val_duree' => $duree_devoir ?? '02:00'
         ]);
         break;
-
     case 'nouveau_placement':
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $id_devoir = (int) $_POST['id_devoir'];
@@ -633,21 +799,23 @@ switch ($page) {
             exit;
         }
 
-        // On trie les devoirs du plus récent au plus ancien (DESC)
+        // On récupère TOUTES les données pour nos listes déroulantes
+        $promotions = $pdo->query("SELECT * FROM promotion ORDER BY nom_promo")->fetchAll(PDO::FETCH_ASSOC);
         $devoirs = $pdo->query("SELECT * FROM devoir ORDER BY id_devoir DESC")->fetchAll(PDO::FETCH_ASSOC);
         $groupes = $pdo->query("SELECT * FROM groupe")->fetchAll(PDO::FETCH_ASSOC);
         $salles = $pdo->query("SELECT * FROM salle ORDER BY nom_salle")->fetchAll(PDO::FETCH_ASSOC);
 
-        // 🌟 ON RÉCUPÈRE L'ID DE L'URL (s'il y en a un)
         $id_devoir_preselect = $_GET['id_devoir'] ?? null;
 
+        // --- AFFICHAGE DU FORMULAIRE ÉTAPE 2 ---
         echo $twig->render('pages/nouveau_placement.html.twig', [
             'title' => 'Nouveau Placement',
             'user' => $user,
+            'promotions' => $promotions,
             'devoirs' => $devoirs,
             'groupes' => $groupes,
             'salles' => $salles,
-            'id_devoir_preselect' => $id_devoir_preselect // On l'envoie au fichier Twig
+            'id_devoir_preselect' => $id_devoir_preselect
         ]);
         break;
     case 'generer_placement':
@@ -788,7 +956,9 @@ switch ($page) {
         break;
 
     case 'api_activites':
-        $stmt = $pdo->query("
+        $prof_id = $_SESSION['prof_id'] ?? 0;
+
+        $stmt = $pdo->prepare("
             SELECT 
                 nom_devoir as titre, 
                 DATE_FORMAT(date_devoir, '%d/%m/%Y') as date_fr,
@@ -797,9 +967,12 @@ switch ($page) {
             FROM devoir 
             WHERE date_devoir IS NOT NULL 
               AND date_devoir != '0000-00-00'
+              AND id_ens = :prof_id  -- LE FILTRE MAGIQUE EST ICI !
             ORDER BY ABS(DATEDIFF(date_devoir, NOW())) ASC
             LIMIT 5
         ");
+
+        $stmt->execute(['prof_id' => $prof_id]);
         $activites = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         header('Content-Type: application/json');
@@ -820,7 +993,6 @@ switch ($page) {
             $prenom = trim($_POST['prenom'] ?? '');
             $login = trim($_POST['login'] ?? '');
 
-            // On récupère les nouveaux champs (sans le trim() pour permettre les espaces dans les mots de passe)
             $password = $_POST['password'] ?? '';
             $passwordConfirm = $_POST['password_confirm'] ?? '';
 
@@ -828,18 +1000,14 @@ switch ($page) {
                 $error = 'Veuillez remplir tous les champs obligatoires (Nom, Prénom, Login).';
             } else {
                 try {
-                    // On vérifie que le nouveau login n'est pas déjà pris
                     $stmtCheck = $pdo->prepare('SELECT COUNT(*) FROM enseignant WHERE login = :login AND id_ens != :id');
                     $stmtCheck->execute(['login' => $login, 'id' => $user['id']]);
 
                     if ($stmtCheck->fetchColumn() > 0) {
                         $error = 'Cet identifiant (login) est déjà utilisé par un autre utilisateur.';
-                    }
-                    // Vérification des mots de passe s'ils ont été remplis
-                    elseif ($password !== '' && $password !== $passwordConfirm) {
+                    } elseif ($password !== '' && $password !== $passwordConfirm) {
                         $error = 'Les nouveaux mots de passe ne correspondent pas.';
                     } else {
-                        // On prépare la requête de base (sans le mot de passe)
                         $sql = 'UPDATE enseignant SET nom_ens = :nom, prenom_ens = :prenom, login = :login';
                         $params = [
                             'nom' => $nom,
@@ -848,19 +1016,15 @@ switch ($page) {
                             'id' => $user['id']
                         ];
 
-                        // Si l'utilisateur a tapé un nouveau mot de passe, on l'ajoute à la requête !
                         if ($password !== '') {
                             $sql .= ', pass = :pass';
                             $params['pass'] = password_hash($password, PASSWORD_DEFAULT);
                         }
 
                         $sql .= ' WHERE id_ens = :id';
-
-                        // On exécute la mise à jour
                         $stmtUpdate = $pdo->prepare($sql);
                         $stmtUpdate->execute($params);
 
-                        // On met à jour la session
                         $_SESSION['prof_nom'] = $nom;
                         $_SESSION['prof_prenom'] = $prenom;
                         $_SESSION['prof_login'] = $login;
@@ -884,7 +1048,6 @@ switch ($page) {
         break;
 
     case 'nouveau_devoir':
-        // --- ACTION : CRÉER L'EXAMEN ---
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $nom_devoir = trim($_POST['nom_devoir'] ?? '');
             $date_devoir = $_POST['date_devoir'] ?? '';
@@ -900,13 +1063,11 @@ switch ($page) {
                     'duree' => $duree_devoir
                 ]);
 
-                // On redirige directement vers la page de placement avec le toast vert !
                 header('Location: index.php?page=nouveau_placement&success=' . urlencode('Examen créé avec succès ! Sélectionnez-le ci-dessous.'));
                 exit;
             }
         }
 
-        // --- AFFICHAGE DE LA PAGE ---
         echo $twig->render('pages/nouveau_devoir.html.twig', [
             'title' => 'Créer un examen',
             'user' => $user

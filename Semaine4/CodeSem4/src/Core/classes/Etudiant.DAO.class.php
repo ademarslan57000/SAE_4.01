@@ -45,7 +45,27 @@ class EtudiantDAO
         }
         return null;
     }
+    public function getByGroupe($id_groupe)
+    {
+        $query = "SELECT * FROM etudiant WHERE id_groupe = :id_groupe ORDER BY nom_etudiant, prenom_etudiant";
+        $stmt = $this->pdo->prepare($query);
+        $stmt->bindValue(':id_groupe', $id_groupe, PDO::PARAM_INT);
+        $stmt->execute();
 
+        $etudiants = [];
+        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            $etudiants[] = new Etudiant($row['id_etudiant'], $row['nom_etudiant'], $row['prenom_etudiant'], $row['id_groupe'], $row['demigr'], $row['tiers_temps'], $row['mob_reduite'], $row['est_actif']);
+        }
+        return $etudiants;
+    }
+    public function updateGroup($id_etu, $id_grp)
+    {
+        $query = "UPDATE etudiant SET id_groupe = :id_grp WHERE id_etudiant = :id_etu";
+        $stmt = $this->pdo->prepare($query);
+        $stmt->bindValue(':id_grp', $id_grp, PDO::PARAM_INT);
+        $stmt->bindValue(':id_etu', $id_etu, PDO::PARAM_INT);
+        return $stmt->execute();
+    }
     public function getAll()
     {
         $query = "SELECT * FROM etudiant";

@@ -8,39 +8,49 @@
     
     <div class="mb-8 border-b border-slate-100 pb-6">
         <h2 class="text-xl font-bold text-slate-800">Étape 2 : Paramètres de l'examen</h2>
-        <p class="text-slate-500 text-sm mt-1">Sélectionnez l'examen que vous venez de créer, le groupe d'étudiants et la salle d'examen.</p>
+        <p class="text-slate-500 text-sm mt-1">Sélectionnez pas à pas les paramètres pour générer le plan de salle.</p>
     </div>
 
     <form method="POST" action="index.php?page=nouveau_placement">
         <div class="space-y-6">
             
             <div>
-                <label for="id_devoir" class="block text-sm font-medium text-slate-700 mb-2">Examen / Devoir</label>
-                <select id="id_devoir" name="id_devoir" required class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] focus:border-[#0ea5e9] outline-none transition-all bg-white text-slate-700">
+                <label class="block text-sm font-medium text-slate-700 mb-2">Examen / Devoir</label>
+                <select id="id_devoir" name="id_devoir" required class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] outline-none transition-all bg-white text-slate-700">
                     <option value="">-- Sélectionner l'examen --</option>
                     {% for d in devoirs %}
-                        
                         <option value="{{ d.id_devoir }}" {% if d.id_devoir == id_devoir_preselect %}selected{% endif %}>
                             {{ d.nom_devoir }} (Prévu le {{ d.date_devoir | date("d/m/Y") }})
                         </option>
-
                     {% endfor %}
                 </select>
             </div>
 
-            <div>
-                <label for="id_groupe" class="block text-sm font-medium text-slate-700 mb-2">Groupe d'étudiants</label>
-                <select id="id_groupe" name="id_groupe" required class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] focus:border-[#0ea5e9] outline-none transition-all bg-white text-slate-700">
-                    <option value="">-- Sélectionner le groupe --</option>
-                    {% for g in groupes %}
-                        <option value="{{ g.id_groupe }}">{{ g.nom_groupe }}</option>
-                    {% endfor %}
-                </select>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-2">Promotion</label>
+                    <select id="id_promo" onchange="spawnGroupes()" class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] outline-none transition-all bg-white text-slate-700">
+                        <option value="">-- Choisir la promotion --</option>
+                        {% for p in promotions %}
+                            <option value="{{ p.id_promo }}">{{ p.nom_promo }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div id="bloc_groupe" class="hidden opacity-0 transition-opacity duration-300">
+                    <label class="block text-sm font-medium text-slate-700 mb-2">Groupe</label>
+                    <select id="id_groupe" name="id_groupe" onchange="spawnSalles()" required class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] outline-none transition-all bg-white text-slate-700">
+                        <option value="">-- Choisir le groupe --</option>
+                        {% for g in groupes %}
+                            <option value="{{ g.id_groupe }}" data-promo="{{ g.id_promo }}" style="display:none;">{{ g.nom_groupe }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
             </div>
 
-            <div>
-                <label for="id_salle" class="block text-sm font-medium text-slate-700 mb-2">Salle d'examen</label>
-                <select id="id_salle" name="id_salle" required class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] focus:border-[#0ea5e9] outline-none transition-all bg-white text-slate-700">
+            <div id="bloc_salle" class="hidden opacity-0 transition-opacity duration-300">
+                <label class="block text-sm font-medium text-slate-700 mb-2">Salle d'examen</label>
+                <select id="id_salle" name="id_salle" onchange="spawnBouton()" required class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] outline-none transition-all bg-white text-slate-700">
                     <option value="">-- Sélectionner la salle --</option>
                     {% for s in salles %}
                         <option value="{{ s.id_salle }}">{{ s.nom_salle }} (Capacité : {{ s.capacite }} places)</option>
@@ -48,7 +58,7 @@
                 </select>
             </div>
 
-            <div class="flex items-center justify-end gap-4 pt-6 mt-8 border-t border-slate-100">
+            <div id="bloc_bouton" class="hidden opacity-0 transition-opacity duration-500 flex items-center justify-end gap-4 pt-6 mt-8 border-t border-slate-100">
                 <a href="index.php?page=placement" class="px-5 py-2.5 text-sm font-medium text-slate-600 hover:text-slate-800 hover:bg-slate-50 rounded-xl transition-all">
                     Retour à l'étape 1
                 </a>
@@ -60,4 +70,63 @@
         </div>
     </form>
 </div>
+
+<script>
+    function spawnGroupes() {
+        const promoId = document.getElementById('id_promo').value;
+        const blocGroupe = document.getElementById('bloc_groupe');
+        const groupeSelect = document.getElementById('id_groupe');
+        
+        // On cache la suite si on change d'avis
+        document.getElementById('bloc_salle').classList.add('hidden', 'opacity-0');
+        document.getElementById('id_salle').value = "";
+        document.getElementById('bloc_bouton').classList.add('hidden', 'opacity-0');
+
+        if (promoId) {
+            blocGroupe.classList.remove('hidden');
+            setTimeout(() => blocGroupe.classList.remove('opacity-0'), 10);
+            
+            // On affiche seulement les groupes de la bonne promo
+            Array.from(groupeSelect.options).forEach(opt => {
+                if (opt.value === "") return;
+                if (opt.getAttribute('data-promo') === promoId) {
+                    opt.style.display = '';
+                } else {
+                    opt.style.display = 'none';
+                }
+            });
+            groupeSelect.value = "";
+        } else {
+            blocGroupe.classList.add('hidden', 'opacity-0');
+            groupeSelect.value = "";
+        }
+    }
+
+    function spawnSalles() {
+        const groupeId = document.getElementById('id_groupe').value;
+        const blocSalle = document.getElementById('bloc_salle');
+        
+        document.getElementById('bloc_bouton').classList.add('hidden', 'opacity-0');
+
+        if (groupeId) {
+            blocSalle.classList.remove('hidden');
+            setTimeout(() => blocSalle.classList.remove('opacity-0'), 10);
+        } else {
+            blocSalle.classList.add('hidden', 'opacity-0');
+            document.getElementById('id_salle').value = "";
+        }
+    }
+
+    function spawnBouton() {
+        const salleId = document.getElementById('id_salle').value;
+        const blocBouton = document.getElementById('bloc_bouton');
+        
+        if (salleId) {
+            blocBouton.classList.remove('hidden');
+            setTimeout(() => blocBouton.classList.remove('opacity-0'), 10);
+        } else {
+            blocBouton.classList.add('hidden', 'opacity-0');
+        }
+    }
+</script>
 {% endblock %}
