@@ -8,59 +8,63 @@
     
     <div class="mb-8 border-b border-slate-100 pb-6">
         <h2 class="text-xl font-bold text-slate-800">Étape 2 : Paramètres de l'examen</h2>
-        <p class="text-slate-500 text-sm mt-1">Sélectionnez la promotion, le groupe et la salle pour générer le plan de salle.</p>
+        <p class="text-slate-500 text-sm mt-1">Sélectionnez les paramètres pour générer le plan de salle.</p>
     </div>
 
     <form method="POST" action="index.php?page=nouveau_placement">
         <div class="space-y-6">
             
-            {% set current_devoir = null %}
-            {% for d in devoirs %}
-                {% if d.id_devoir == id_devoir_preselect %}
-                    {% set current_devoir = d %}
-                {% endif %}
-            {% endfor %}
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-2">Examen / Devoir</label>
+                
+                {% set current_devoir = null %}
+                {% for d in devoirs %}
+                    {% if d.id_devoir == id_devoir_preselect %}
+                        {% set current_devoir = d %}
+                    {% endif %}
+                {% endfor %}
 
-            {% if current_devoir %}
-                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 flex items-center gap-4 shadow-sm">
-                    <div class="w-12 h-12 bg-white text-[#0ea5e9] flex items-center justify-center rounded-lg shadow-sm border border-slate-100">
-                        <i class="fa-solid fa-file-signature text-xl"></i>
+                {% if current_devoir %}
+                    <div class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center gap-4 cursor-not-allowed">
+                        <div class="w-10 h-10 rounded-lg bg-indigo-100 text-indigo-500 flex items-center justify-center shrink-0 shadow-inner">
+                            <i class="fa-solid fa-file-signature text-lg"></i>
+                        </div>
+                        <div>
+                            <div class="text-slate-800 font-bold leading-tight">{{ current_devoir.nom_devoir }}</div>
+                            <div class="text-xs text-slate-500 mt-0.5">Prévu le {{ current_devoir.date_devoir | date("d/m/Y") }} à {{ current_devoir.heure_devoir | date("H:i") }}</div>
+                        </div>
                     </div>
-                    <div>
-                        <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-0.5">Examen en cours de configuration</p>
-                        <p class="text-sm font-bold text-slate-800">
-                            {{ current_devoir.nom_devoir }} 
-                            <span class="text-slate-500 font-normal">(Le {{ current_devoir.date_devoir | date("d/m/Y") }})</span>
-                        </p>
-                    </div>
-                    <input type="hidden" name="id_devoir" value="{{ id_devoir_preselect }}">
-                </div>
-            {% else %}
-                <div class="bg-red-50 text-red-600 p-4 rounded-xl text-sm border border-red-200 flex items-center gap-3">
-                    <i class="fa-solid fa-triangle-exclamation"></i> 
-                    <span>Erreur : Aucun examen sélectionné. Veuillez retourner à l'étape 1.</span>
-                </div>
-            {% endif %}
+                    <input type="hidden" name="id_devoir" value="{{ current_devoir.id_devoir }}">
+                {% else %}
+                    <select id="id_devoir" name="id_devoir" required class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] outline-none bg-white text-slate-700">
+                        <option value="">-- Sélectionner l'examen --</option>
+                        {% for d in devoirs %}
+                            <option value="{{ d.id_devoir }}">{{ d.nom_devoir }} (Prévu le {{ d.date_devoir | date("d/m/Y") }})</option>
+                        {% endfor %}
+                    </select>
+                {% endif %}
+            </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                
                 <div>
                     <label class="block text-sm font-medium text-slate-700 mb-2">Promotion</label>
-                    <select id="id_promo" onchange="spawnGroupes()" class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] outline-none transition-all bg-white text-slate-700">
+                    <select id="id_promo" name="id_promo" onchange="spawnGroupes()" required class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] outline-none transition-all bg-white text-slate-700">
                         <option value="">-- Choisir la promotion --</option>
                         {% for p in promotions %}
-                            <option value="{{ p.id_promo }}">{{ p.nom_promo }}</option>
+                            <option value="{{ p.id_promo }}" data-nb="{{ p.nb_etudiants }}">{{ p.nom_promo }} ({{ p.nb_etudiants }} étudiants)</option>
                         {% endfor %}
                     </select>
                 </div>
 
                 <div id="bloc_groupe" class="hidden opacity-0 transition-opacity duration-300">
                     <label class="block text-sm font-medium text-slate-700 mb-2">Groupe</label>
-                    <select id="id_groupe" name="id_groupe" onchange="spawnSalles()" required class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] outline-none transition-all bg-white text-slate-700">
-                        <option value="">-- Choisir le groupe --</option>
+                    <select id="id_groupe" name="id_groupe" required class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] outline-none transition-all bg-white text-slate-700">
+                        
+                        <option value="all" id="opt-toute-promo" class="font-bold text-[#0ea5e9]">🎓 Toute la promotion</option>
+                        
                         {% for g in groupes %}
                             <option value="{{ g.id_groupe }}" data-promo="{{ g.id_promo }}" style="display:none;">
-                                {{ g.nom_groupe }} ({{ g.nb_etudiants }} étudiant{% if g.nb_etudiants > 1 %}s{% endif %})
+                                {{ g.nom_groupe }} ({{ g.nb_etudiants }} étudiants)
                             </option>
                         {% endfor %}
                     </select>
@@ -92,48 +96,44 @@
 
 <script>
     function spawnGroupes() {
-        const promoId = document.getElementById('id_promo').value;
+        const promoSelect = document.getElementById('id_promo');
+        const promoId = promoSelect.value;
         const blocGroupe = document.getElementById('bloc_groupe');
         const groupeSelect = document.getElementById('id_groupe');
+        const blocSalle = document.getElementById('bloc_salle');
+        const optAll = document.getElementById('opt-toute-promo');
         
-        // On cache la suite si le prof change d'avis
-        document.getElementById('bloc_salle').classList.add('hidden', 'opacity-0');
         document.getElementById('id_salle').value = "";
         document.getElementById('bloc_bouton').classList.add('hidden', 'opacity-0');
 
         if (promoId) {
+            // Mise à jour dynamique du texte "Toute la promotion" avec le nombre total !
+            const optionChoisie = promoSelect.options[promoSelect.selectedIndex];
+            const nbTotal = optionChoisie.getAttribute('data-nb');
+            optAll.textContent = `🎓 Toute la promotion (${nbTotal} étudiants)`;
+
             blocGroupe.classList.remove('hidden');
             setTimeout(() => blocGroupe.classList.remove('opacity-0'), 10);
             
-            // On affiche uniquement les groupes de la bonne promotion
             Array.from(groupeSelect.options).forEach(opt => {
-                if (opt.value === "") return;
-                if (opt.getAttribute('data-promo') === promoId) {
+                if (opt.value === "all") {
+                    opt.style.display = '';
+                } else if (opt.getAttribute('data-promo') === promoId) {
                     opt.style.display = '';
                 } else {
                     opt.style.display = 'none';
                 }
             });
-            groupeSelect.value = "";
-        } else {
-            blocGroupe.classList.add('hidden', 'opacity-0');
-            groupeSelect.value = "";
-        }
-    }
-
-    function spawnSalles() {
-        const groupeId = document.getElementById('id_groupe').value;
-        const blocSalle = document.getElementById('bloc_salle');
-        
-        // On cache le bouton de validation au cas où
-        document.getElementById('bloc_bouton').classList.add('hidden', 'opacity-0');
-
-        if (groupeId) {
+            
+            groupeSelect.value = "all";
+            
             blocSalle.classList.remove('hidden');
             setTimeout(() => blocSalle.classList.remove('opacity-0'), 10);
+
         } else {
+            blocGroupe.classList.add('hidden', 'opacity-0');
             blocSalle.classList.add('hidden', 'opacity-0');
-            document.getElementById('id_salle').value = "";
+            groupeSelect.value = "";
         }
     }
 

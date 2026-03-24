@@ -11,16 +11,14 @@ class EtudiantDAO
 
     public function create(Etudiant $etudiant)
     {
-        $query = "INSERT INTO etudiant (nom_etudiant, prenom_etudiant, id_groupe, demigr, tiers_temps, mob_reduite, est_actif) 
-                  VALUES (:nom, :prenom, :id_groupe, :demigr, :tiers_temps, :mob_reduite, :est_actif)";
+        $query = "INSERT INTO etudiant (nom_etudiant, prenom_etudiant, id_groupe, tiers_temps, mob_reduite, est_actif) 
+                  VALUES (:nom, :prenom, :id_groupe, :tiers_temps, :mob_reduite, :est_actif)";
 
         $stmt = $this->pdo->prepare($query);
 
         $stmt->bindValue(':nom', trim($etudiant->getNomEtudiant()));
         $stmt->bindValue(':prenom', trim($etudiant->getPrenomEtudiant()));
-
         $stmt->bindValue(':id_groupe', $etudiant->getIdGroupe(), PDO::PARAM_INT);
-        $stmt->bindValue(':demigr', $etudiant->getDemigr() ? trim($etudiant->getDemigr()) : null);
         $stmt->bindValue(':tiers_temps', $etudiant->getTiersTemps(), PDO::PARAM_INT);
         $stmt->bindValue(':mob_reduite', $etudiant->getMobReduite(), PDO::PARAM_INT);
         $stmt->bindValue(':est_actif', $etudiant->getEstActif(), PDO::PARAM_INT);
@@ -41,7 +39,7 @@ class EtudiantDAO
 
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         if ($row) {
-            return new Etudiant($row['id_etudiant'], $row['nom_etudiant'], $row['prenom_etudiant'], $row['id_groupe'], $row['demigr'], $row['tiers_temps'], $row['mob_reduite'], $row['est_actif']);
+            return new Etudiant($row['id_etudiant'], $row['nom_etudiant'], $row['prenom_etudiant'], $row['id_groupe'], $row['tiers_temps'], $row['mob_reduite'], $row['est_actif']);
         }
         return null;
     }
@@ -54,7 +52,7 @@ class EtudiantDAO
 
         $etudiants = [];
         while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-            $etudiants[] = new Etudiant($row['id_etudiant'], $row['nom_etudiant'], $row['prenom_etudiant'], $row['id_groupe'], $row['demigr'], $row['tiers_temps'], $row['mob_reduite'], $row['est_actif']);
+            $etudiants[] = new Etudiant($row['id_etudiant'], $row['nom_etudiant'], $row['prenom_etudiant'], $row['id_groupe'], $row['tiers_temps'], $row['mob_reduite'], $row['est_actif']);
         }
         return $etudiants;
     }
@@ -73,7 +71,7 @@ class EtudiantDAO
 
         $etudiants = [];
         while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-            $etudiants[] = new Etudiant($row['id_etudiant'], $row['nom_etudiant'], $row['prenom_etudiant'], $row['id_groupe'], $row['demigr'], $row['tiers_temps'], $row['mob_reduite'], $row['est_actif']);
+            $etudiants[] = new Etudiant($row['id_etudiant'], $row['nom_etudiant'], $row['prenom_etudiant'], $row['id_groupe'], $row['tiers_temps'], $row['mob_reduite'], $row['est_actif']);
         }
         return $etudiants;
     }
@@ -82,7 +80,7 @@ class EtudiantDAO
     {
         $query = "UPDATE etudiant 
                   SET nom_etudiant = :nom, prenom_etudiant = :prenom, id_groupe = :id_groupe, 
-                      demigr = :demigr, tiers_temps = :tiers_temps, mob_reduite = :mob_reduite, est_actif = :est_actif 
+                      tiers_temps = :tiers_temps, mob_reduite = :mob_reduite, est_actif = :est_actif 
                   WHERE id_etudiant = :id";
 
         $stmt = $this->pdo->prepare($query);
@@ -92,7 +90,6 @@ class EtudiantDAO
         $stmt->bindValue(':prenom', trim($etudiant->getPrenomEtudiant()));
 
         $stmt->bindValue(':id_groupe', $etudiant->getIdGroupe(), PDO::PARAM_INT);
-        $stmt->bindValue(':demigr', $etudiant->getDemigr() ? trim($etudiant->getDemigr()) : null);
         $stmt->bindValue(':tiers_temps', $etudiant->getTiersTemps(), PDO::PARAM_INT);
         $stmt->bindValue(':mob_reduite', $etudiant->getMobReduite(), PDO::PARAM_INT);
         $stmt->bindValue(':est_actif', $etudiant->getEstActif(), PDO::PARAM_INT);

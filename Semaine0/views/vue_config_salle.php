@@ -12,7 +12,6 @@
     <p>Cliquez sur les cases pour changer leur type :</p>
     <ul>
         <li><span style="color: #4CAF50; font-weight: bold;">Vert</span> : Place normale</li>
-        <li><span style="color: #2196F3; font-weight: bold;">Bleu</span> : Bureau professeur</li>
         <li><span style="color: #FF9800; font-weight: bold;">Orange</span> : Place PMR</li>
         <li><span style="color: #9E9E9E; font-weight: bold;">Gris</span> : Vide</li>
     </ul>
@@ -53,24 +52,29 @@
     const typeColors = {
         0: '#9E9E9E', // Vide
         1: '#4CAF50', // Normale
-        2: '#2196F3', // Prof
         3: '#FF9800'  // PMR
     };
 
     const typeNames = {
         0: 'Vide',
         1: 'Normale',
-        2: 'Prof',
         3: 'PMR'
     };
 
     document.querySelectorAll('.grid-cell').forEach(cell => {
         cell.addEventListener('click', function () {
             let currentType = parseInt(this.dataset.type);
-            let newType = (currentType + 1) % 4;
-            this.dataset.type = newType;
-            this.style.backgroundColor = typeColors[newType];
-            this.title = typeNames[newType];
+            // Cycle: 0 -> 1 -> 3 -> 0
+            if (currentType === 0) {
+                currentType = 1;
+            } else if (currentType === 1) {
+                currentType = 3;
+            } else {
+                currentType = 0;
+            }
+            this.dataset.type = currentType;
+            this.style.backgroundColor = typeColors[currentType];
+            this.title = typeNames[currentType];
         });
     });
 

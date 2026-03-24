@@ -209,6 +209,16 @@ function closeDeleteModal() {
   document.getElementById("delete-modal").classList.remove("flex");
 }
 
+function openImportModal() {
+  document.getElementById("import-modal").classList.remove("hidden");
+  document.getElementById("import-modal").classList.add("flex");
+}
+
+function closeImportModal() {
+  document.getElementById("import-modal").classList.add("hidden");
+  document.getElementById("import-modal").classList.remove("flex");
+}
+
 // ==========================================
 // PARTE 5 : RACCOURCI CLAVIER (ESCAPE)
 // ==========================================
@@ -219,5 +229,6 @@ document.addEventListener("keydown", function (e) {
     closeAddStudentModal();
     closeEditStudentModal();
     closeDeleteModal();
+    closeImportModal();
   }
 });
