@@ -4,10 +4,10 @@
 {% block header_title %}Plan : {{ devoir.nom_devoir }}{% endblock %}
 
 {% block content %}
-<div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden p-8">
+<div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden p-4 sm:p-8 flex flex-col h-full">
     
     {% if warnings is defined and warnings|length > 0 %}
-    <div class="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-xl">
+    <div class="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-xl no-print">
         <div class="flex items-start gap-3">
             <i class="fa-solid fa-triangle-exclamation text-amber-500 mt-0.5"></i>
             <div>
@@ -22,143 +22,117 @@
     </div>
     {% endif %}
     
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 no-print shrink-0">
         <div>
             <h2 class="text-xl font-bold text-slate-800">Plan de la salle d'examen</h2>
             <p class="text-slate-500 text-sm mt-1">
-                Généré automatiquement selon la configuration de la salle. <i class="fa-solid fa-hand-pointer ml-1 text-[#0ea5e9]"></i> <strong>Glissez-déposez</strong> les étudiants pour ajuster le placement.
+                <i class="fa-solid fa-hand-pointer ml-1 text-[#0ea5e9]"></i> <strong>Glissez-déposez</strong> les étudiants pour ajuster.
             </p>
         </div>
         
-        <div class="flex items-center gap-3">
-            
-            <button onclick="window.location.reload();" class="bg-white border border-slate-200 text-slate-700 px-4 py-2.5 rounded-xl hover:bg-slate-50 hover:text-[#0ea5e9] hover:border-[#0ea5e9]/50 transition-all flex items-center gap-2 shadow-sm btn-print">
-                <i class="fa-solid fa-shuffle"></i> Remélanger
+        <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+            <button onclick="window.location.reload();" class="bg-white border border-slate-200 text-slate-700 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl hover:bg-slate-50 hover:text-[#0ea5e9] hover:border-[#0ea5e9]/50 transition-all flex items-center gap-2 shadow-sm text-sm sm:text-base">
+                <i class="fa-solid fa-shuffle"></i> <span class="hidden sm:inline">Remélanger</span>
             </button>
 
-            <button onclick="exportToPDF()" class="bg-[#0ea5e9] text-white px-5 py-2.5 rounded-xl hover:bg-[#0284c7] transition-all flex items-center gap-2 shadow-md btn-print">
-                <i class="fa-solid fa-file-pdf"></i> Exporter PDF
+            <button onclick="window.print();" class="bg-slate-800 text-white px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl hover:bg-slate-900 transition-all flex items-center gap-2 shadow-md text-sm sm:text-base">
+                <i class="fa-solid fa-print"></i> <span class="hidden sm:inline">Imprimer</span>
             </button>
-            
+
+            <button onclick="exportToPDF()" class="bg-[#0ea5e9] text-white px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl hover:bg-[#0284c7] transition-all flex items-center gap-2 shadow-md text-sm sm:text-base">
+                <i class="fa-solid fa-file-pdf"></i> <span class="hidden sm:inline">Exporter PDF</span>
+            </button>
+
+            <button onclick="savePlacement()" class="bg-emerald-500 text-white px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl hover:bg-emerald-600 transition-all flex items-center gap-2 shadow-md text-sm sm:text-base">
+                <i class="fa-solid fa-floppy-disk"></i> <span class="hidden sm:inline">Enregistrer</span>
+            </button>
         </div>
     </div>
 
     {# LÉGENDE DES TYPES DE PLACES #}
-    <div class="mb-6 p-4 bg-slate-50 border border-slate-200 rounded-xl">
-        <h3 class="text-sm font-semibold text-slate-800 mb-3">Légende des places :</h3>
-        <div class="flex flex-wrap gap-4">
-            <div class="flex items-center gap-2">
-                <div class="w-4 h-4 bg-green-50 border-2 border-green-300 rounded"></div>
-                <span class="text-sm text-slate-600">Place normale libre</span>
-            </div>
-            <div class="flex items-center gap-2">
-                <div class="w-4 h-4 bg-orange-50 border-2 border-orange-300 rounded"></div>
-                <span class="text-sm text-slate-600">Place PMR libre</span>
-            </div>
-            <div class="flex items-center gap-2">
-                <div class="w-4 h-4 bg-purple-50 border-2 border-purple-300 rounded"></div>
-                <span class="text-sm text-slate-600">Place Tiers Temps libre</span>
-            </div>
-            <div class="flex items-center gap-2">
-                <div class="w-4 h-4 bg-gray-100 border-2 border-gray-300 rounded"></div>
-                <span class="text-sm text-slate-600">Place vide (non utilisable)</span>
-            </div>
+    <div class="mb-6 p-3 sm:p-4 bg-slate-50 border border-slate-200 rounded-xl no-print shrink-0">
+        <h3 class="text-xs sm:text-sm font-semibold text-slate-800 mb-2 sm:mb-3">Légende des places :</h3>
+        <div class="flex flex-wrap gap-3 sm:gap-4">
+            <div class="flex items-center gap-2"><div class="w-3 h-3 sm:w-4 sm:h-4 bg-green-50 border-2 border-green-300 rounded"></div><span class="text-xs sm:text-sm text-slate-600">Place normale</span></div>
+            <div class="flex items-center gap-2"><div class="w-3 h-3 sm:w-4 sm:h-4 bg-orange-50 border-2 border-orange-300 rounded"></div><span class="text-xs sm:text-sm text-slate-600">Place PMR</span></div>
+            <div class="flex items-center gap-2"><div class="w-3 h-3 sm:w-4 sm:h-4 bg-purple-50 border-2 border-purple-300 rounded"></div><span class="text-xs sm:text-sm text-slate-600">Place Tiers Temps</span></div>
+            <div class="flex items-center gap-2"><div class="w-3 h-3 sm:w-4 sm:h-4 bg-gray-100 border-2 border-gray-300 rounded"></div><span class="text-xs sm:text-sm text-slate-600">Place vide</span></div>
         </div>
     </div>
 
-    <div class="bg-slate-50 p-8 rounded-2xl border border-slate-200 overflow-x-auto">
+    <div class="relative w-full h-[68vh] bg-slate-50 border border-slate-200 rounded-2xl p-2 sm:p-4 flex flex-col print-area">
         
-        <div class="w-full flex justify-center mb-12">
-            <div class="bg-slate-800 text-white px-16 py-3 rounded-lg font-bold shadow-lg tracking-widest text-sm">
+        <div class="w-full flex justify-center mb-2 sm:mb-4 no-print shrink-0">
+            <div class="bg-slate-800 text-white px-4 sm:px-8 py-1.5 sm:py-2 rounded-lg font-bold shadow-lg tracking-widest text-[10px] sm:text-xs">
                 TABLEAU / BUREAU PROFESSEUR
             </div>
         </div>
 
-        <table class="w-full border-separate border-spacing-3 select-none" style="min-width: max-content;">
-            <tbody>
-                {% for y in 1..maxY %}
-                <tr>
-                    {% for x in 1..maxX %}
-                        {# ZONE DE DÉPÔT (DROP ZONE) #}
-                        <td class="drop-zone bg-white border-2 border-slate-200 rounded-xl p-2 text-center h-24 w-40 shadow-sm relative transition-all" data-y="{{ y }}" data-x="{{ x }}" data-type="{{ grid[y][x].type|default('none') }}">
-                            
-                            <span class="absolute top-1 left-2 text-[10px] font-bold text-slate-400">
-                                R{{ y }} - P{{ x }}
-                            </span>
-                            
-                            <div class="content-area w-full h-full flex items-center justify-center mt-3">
-                                {% if grid[y][x] is defined %}
-                                    {% if grid[y][x].etudiant %}
-                                        {# CARTE ÉTUDIANT DRAGGABLE #}
-                                        <div class="student-card cursor-grab active:cursor-grabbing font-bold text-slate-700 text-xs sm:text-sm p-2 bg-white border border-slate-200 rounded shadow-sm w-full hover:border-[#0ea5e9] hover:shadow-md transition-all flex items-center justify-center gap-2" draggable="true" data-pmr="{{ grid[y][x].est_pmr ? 1 : 0 }}" data-tierstemps="{{ grid[y][x].est_tiers_temps ? 1 : 0 }}">
-                                            <i class="fa-solid fa-grip-vertical text-slate-300 drag-handle"></i>
-                                            <span class="truncate">{{ grid[y][x].etudiant }}</span>
-                                        </div>
-                                    {% else %}
-                                        {# PLACE DISPONIBLE SANS ÉTUDIANT - AFFICHER LE TYPE #}
-                                        {% if grid[y][x].type == 'none' %}
-                                            {# Rien - case vide #}
-                                        {% elseif grid[y][x].type == 'vide' %}
-                                            <div class="empty-slot text-slate-400 text-xs font-medium bg-gray-100 border-2 border-gray-300 rounded px-2 py-1">
-                                                <i class="fa-solid fa-ban mr-1"></i>Place vide
+        <div class="flex-1 w-full min-h-0">
+            <table class="w-full h-full table-fixed border-separate border-spacing-1 sm:border-spacing-2 select-none mx-auto">
+                <tbody>
+                    {% for y in 1..maxY %}
+                    <tr>
+                        {% for x in 1..maxX %}
+                            <td class="drop-zone bg-white border border-slate-200 rounded-lg p-0.5 sm:p-1 text-center relative transition-all print-cell overflow-hidden" data-y="{{ y }}" data-x="{{ x }}" data-type="{{ grid[y][x].type|default('none') }}">
+                                
+                                <span class="absolute top-0.5 left-1 text-[8px] font-bold text-slate-400 print-coord">
+                                    {{ y }}-{{ x }}
+                                </span>
+                                
+                                <div class="content-area w-full h-full flex items-center justify-center pt-2 sm:pt-3 print-content">
+                                    {% if grid[y][x] is defined %}
+                                        {% if grid[y][x].etudiant %}
+                                            <div class="student-card cursor-grab active:cursor-grabbing font-bold text-slate-700 text-[9px] sm:text-xs p-0.5 sm:p-1 bg-white border border-slate-200 rounded shadow-sm w-full h-full hover:border-[#0ea5e9] hover:bg-blue-50 transition-all flex items-center justify-center" draggable="true" data-pmr="{{ grid[y][x].est_pmr ? 1 : 0 }}" data-tierstemps="{{ grid[y][x].est_tiers_temps ? 1 : 0 }}">
+                                                <span class="truncate w-full text-center student-name leading-tight" title="{{ grid[y][x].etudiant }}">{{ grid[y][x].etudiant }}</span>
                                             </div>
-                                        {% elseif grid[y][x].type == 'pmr' %}
-                                            <div class="empty-slot text-orange-600 text-xs font-medium bg-orange-50 border-2 border-orange-300 rounded px-2 py-1">
-                                                <i class="fa-solid fa-wheelchair mr-1"></i>PMR libre
-                                            </div>
-                                        {% elseif grid[y][x].type == 'tiers' %}
-                                            <div class="empty-slot text-purple-600 text-xs font-medium bg-purple-50 border-2 border-purple-300 rounded px-2 py-1">
-                                                <i class="fa-solid fa-clock mr-1"></i>Tiers Temps libre
-                                            </div>
-                                        {% elseif grid[y][x].type == 'normal' %}
-                                            <div class="empty-slot text-green-600 text-xs font-medium bg-green-50 border-2 border-green-300 rounded px-2 py-1">
-                                                <i class="fa-solid fa-chair mr-1"></i>Place libre
-                                            </div>
+                                        {% else %}
+                                            {% if grid[y][x].type == 'none' %}
+                                            {% elseif grid[y][x].type == 'vide' %}
+                                                <div class="empty-slot text-slate-400 text-[8px] sm:text-[10px] font-medium w-full text-center truncate"><i class="fa-solid fa-ban lg:mr-1 no-print"></i><span class="hidden lg:inline">Vide</span></div>
+                                            {% elseif grid[y][x].type == 'pmr' %}
+                                                <div class="empty-slot text-orange-600 text-[8px] sm:text-[10px] font-medium w-full text-center truncate bg-orange-50 border border-orange-200 rounded p-0.5"><i class="fa-solid fa-wheelchair lg:mr-1 no-print"></i><span class="hidden lg:inline">PMR</span></div>
+                                            {% elseif grid[y][x].type == 'tiers' %}
+                                                <div class="empty-slot text-purple-600 text-[8px] sm:text-[10px] font-medium w-full text-center truncate bg-purple-50 border border-purple-200 rounded p-0.5"><i class="fa-solid fa-clock lg:mr-1 no-print"></i><span class="hidden lg:inline">Tiers</span></div>
+                                            {% elseif grid[y][x].type == 'normal' %}
+                                                <div class="empty-slot text-green-600 text-[8px] sm:text-[10px] font-medium w-full text-center truncate"><i class="fa-solid fa-chair lg:mr-1 no-print"></i><span class="hidden lg:inline">Libre</span></div>
+                                            {% endif %}
                                         {% endif %}
+                                    {% else %}
+                                        <div class="empty-slot text-slate-300 text-[8px] sm:text-[9px] italic no-print truncate">Non config.</div>
                                     {% endif %}
-                                {% else %}
-                                    {# POSITION HORS CONFIGURATION #}
-                                    <div class="empty-slot text-slate-300 text-xs italic">
-                                        Non configuré
-                                    </div>
-                                {% endif %}
-                            </div>
-
-                        </td>
+                                </div>
+                            </td>
+                        {% endfor %}
+                    </tr>
                     {% endfor %}
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 
-{# SECTION DÉDIÉE À L'EXPORT PDF - CONTENU EXCLUSIF #}
-<div id="pdf-export-section" style="display: none; width: 100%; padding: 20px; background: white;">
-    <div style="text-align: center; margin-bottom: 30px; padding: 20px; border-bottom: 2px solid #000;">
-        <h1 style="margin: 0 0 10px 0; font-size: 24px; font-weight: bold;">{{ devoir.nom_devoir }}</h1>
-        <p style="margin: 5px 0; font-size: 14px;"><strong>Date:</strong> {{ devoir.date_fr }}</p>
-        <p style="margin: 5px 0; font-size: 14px;"><strong>Salle:</strong> {{ salle.nom_salle }}</p>
+{# SECTION DÉDIÉE À L'EXPORT PDF (Corrigée pour éviter la page blanche) #}
+<div id="pdf-export-section" style="display: none; width: 1100px; padding: 30px; background: white;">
+    <div style="text-align: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #000;">
+        <h1 style="margin: 0 0 10px 0; font-size: 28px; font-weight: bold;">{{ devoir.nom_devoir }}</h1>
+        <p style="margin: 5px 0; font-size: 16px;"><strong>Date :</strong> {{ devoir.date_fr }}</p>
+        <p style="margin: 5px 0; font-size: 16px;"><strong>Salle :</strong> {{ salle.nom_salle }}</p>
     </div>
-
     <div style="text-align: center; margin: 20px 0;">
-        <div style="display: inline-block; background: #1e293b; color: white; padding: 10px 30px; font-weight: bold; font-size: 16px; letter-spacing: 2px;">
-            TABLEAU / BUREAU PROFESSEUR
-        </div>
+        <div style="display: inline-block; background: #1e293b; color: white; padding: 10px 40px; font-weight: bold; font-size: 16px; border-radius: 4px;">TABLEAU / BUREAU PROFESSEUR</div>
     </div>
-
-    <div style="overflow-x: auto; transform: scale(0.85); transform-origin: top left;">
-        <table style="border-collapse: collapse; border-spacing: 0; margin: 0;">
+    <div style="display: flex; justify-content: center;">
+        <table style="border-collapse: separate; border-spacing: 4px; margin: 0 auto;">
             <tbody>
                 {% for y in 1..maxY %}
                 <tr>
                     {% for x in 1..maxX %}
-                        <td style="width: 50px; height: 50px; border: 1px solid #333; background: white; text-align: center; vertical-align: middle; font-size: 7px; padding: 3px; page-break-inside: avoid; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;">
+                        <td id="pdf-cell-{{ y }}-{{ x }}" style="width: 80px; height: 60px; border: 1px solid #94a3b8; background: white; text-align: center; vertical-align: middle; padding: 4px; border-radius: 4px;">
                             {% if grid[y][x] is defined and grid[y][x].etudiant %}
-                                <div style="font-weight: bold; line-height: 1.2; overflow: hidden; text-overflow: ellipsis;">{{ grid[y][x].etudiant }}</div>
+                                <span style="display: block; font-weight: bold; word-wrap: break-word; font-size: 10px; color: #0f172a;">{{ grid[y][x].etudiant }}</span>
                             {% else %}
-                                <span style="color: #ccc;">—</span>
+                                <span style="color: #cbd5e1; font-size: 10px;">—</span>
                             {% endif %}
                         </td>
                     {% endfor %}
@@ -170,60 +144,153 @@
 </div>
 
 <style>
-    /* Effets pendant le drag and drop */
-    .drop-zone.dragover {
-        background-color: #f0f9ff;
-        border-color: #0ea5e9;
-        transform: scale(1.02);
-    }
-    .student-card.dragging {
-        opacity: 0.5;
-        transform: scale(0.95);
-    }
+    .custom-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    .custom-scrollbar:hover::-webkit-scrollbar-thumb { background: #94a3b8; }
 
-    /* Nettoyage de l'écran lors de l'impression */
+    .drop-zone.dragover { background-color: #f0f9ff; border-color: #0ea5e9; transform: scale(1.02); z-index: 10; }
+    .student-card.dragging { opacity: 0.5; transform: scale(0.95); }
+
+    /* LE CSS MAGIQUE DE L'IMPRESSION (Ctrl+P) */
     @media print {
-        aside, header, .btn-print, .drag-handle { display: none !important; }
-        body { background: white !important; padding: 0 !important; margin: 0 !important;}
-        .bg-slate-50 { background: white !important; border: none !important; padding: 0 !important; }
-        .student-card { border: none !important; box-shadow: none !important; padding: 0 !important; }
-        td { border: 2px solid #cbd5e1 !important; }
+        aside, header, .no-print { display: none !important; }
+        body, main { background: white !important; padding: 0 !important; margin: 0 !important; }
+        
+        @page { size: landscape; margin: 10mm; }
+        
+        .print-area { 
+            height: auto !important;
+            max-height: none !important; 
+            overflow: visible !important; 
+            background: white !important; 
+            border: none !important; 
+            padding: 0 !important;
+        }
+        
+        .print-cell { 
+            border: 2px solid #94a3b8 !important; 
+            box-shadow: none !important; 
+            width: 120px !important; 
+            height: 70px !important;
+        }
+        
+        .student-card { 
+            border: none !important; 
+            background: transparent !important; 
+            box-shadow: none !important; 
+            padding: 0 !important; 
+        }
+        
+        .empty-slot { background: transparent !important; border: none !important; color: #cbd5e1 !important; }
     }
 </style>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script>
-// Fonction d'export en PDF
-function exportToPDF() {
-    const element = document.getElementById('pdf-export-section');
-    const nomDevoir = '{{ devoir.nom_devoir }}';
+// --- 1. SAUVEGARDE DU BROUILLON ---
+function savePlacement() {
+    let placementData = [];
     
-    // 1. OBLIGATOIRE : Afficher l'élément pour que html2canvas puisse le capturer
-    element.style.display = 'block';
-    
-    const opt = {
-        margin: 10,
-        filename: `plan_salle_${nomDevoir.replace(/\s+/g, '_')}.pdf`,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { 
-            scale: 2, 
-            useCORS: true,
-            backgroundColor: '#ffffff' // Force le fond blanc pour éviter les problèmes de transparence
-        },
-        jsPDF: { orientation: 'landscape', unit: 'mm', format: 'a4' }
-    };
-
-    // 2. Lancer l'export, puis recacher l'élément une fois terminé
-    html2pdf().set(opt).from(element).save().then(() => {
-        element.style.display = 'none'; // On la recache après la génération
+    document.querySelectorAll('.drop-zone').forEach(zone => {
+        const studentSpan = zone.querySelector('.student-name');
+        if (studentSpan) {
+            placementData.push({
+                x: zone.dataset.x,
+                y: zone.dataset.y,
+                label: studentSpan.textContent.trim()
+            });
+        }
     });
+
+    console.log("Données de placement :", JSON.stringify(placementData));
+    alert("Données capturées avec succès ! Ouvre la console (F12) pour voir le JSON.");
 }
 
+// --- 2. EXPORT EN PDF (Adaptation automatique 1 page) ---
+function exportToPDF() {
+    const maxY = {{ maxY }};
+    const maxX = {{ maxX }};
+    const nomDevoir = "{{ devoir.nom_devoir|escape('js') }}";
+    const dateDevoir = "{{ devoir.date_fr|escape('js') }}";
+    const nomSalle = "{{ salle.nom_salle|escape('js') }}";
+
+    // A. Tailles dynamiques : Si la salle a beaucoup de rangées, on réduit les cases
+    let cellHeight = maxY > 12 ? 30 : (maxY > 8 ? 40 : 50);
+    let cellWidth = maxX > 15 ? 60 : 85;
+    let fontSize = maxY > 12 ? 7 : (maxY > 8 ? 9 : 10);
+
+    // B. L'ASTUCE ANTI-COUPURE : On calcule la hauteur estimée du tableau.
+    // Une feuille A4 Paysage a un ratio largeur/hauteur d'environ 1.45 (avec les marges).
+    // On force la largeur du conteneur pour obliger html2pdf à dézoomer correctement.
+    let estimatedHeight = 160 + (maxY * (cellHeight + 6)); 
+    let ratioA4 = 1.457; 
+    let containerWidth = Math.max(1100, Math.ceil(estimatedHeight * ratioA4));
+
+    // 1. On fabrique le design du PDF
+    let htmlString = `
+    <div style="width: ${containerWidth}px; padding: 20px; background: white; font-family: Arial, sans-serif; box-sizing: border-box; margin: 0 auto;">
+        <div style="text-align: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #000;">
+            <h1 style="margin: 0 0 10px 0; font-size: 28px;">${nomDevoir}</h1>
+            <p style="margin: 5px 0; font-size: 16px;"><strong>Date :</strong> ${dateDevoir} &nbsp;|&nbsp; <strong>Salle :</strong> ${nomSalle}</p>
+        </div>
+        <div style="text-align: center; margin-bottom: 20px;">
+            <span style="background: #1e293b; color: white; padding: 10px 40px; font-weight: bold; font-size: 16px; border-radius: 4px;">TABLEAU / BUREAU PROFESSEUR</span>
+        </div>
+        <table style="border-collapse: separate; border-spacing: 4px; margin: 0 auto;">
+            <tbody>
+    `;
+
+    // 2. Boucle de génération des cases
+    for (let y = 1; y <= maxY; y++) {
+        htmlString += '<tr>';
+        for (let x = 1; x <= maxX; x++) {
+            let zone = document.querySelector('.drop-zone[data-y="' + y + '"][data-x="' + x + '"]');
+            let studentName = '';
+            
+            if (zone) {
+                let studentSpan = zone.querySelector('.student-name');
+                if (studentSpan) {
+                    studentName = studentSpan.textContent.trim();
+                }
+            }
+
+            htmlString += `<td style="width: ${cellWidth}px; height: ${cellHeight}px; border: 1px solid #94a3b8; text-align: center; vertical-align: middle; border-radius: 4px; padding: 2px; overflow: hidden;">`;
+            if (studentName !== '') {
+                htmlString += `<span style="font-weight: bold; font-size: ${fontSize}px; color: #000; display: block; line-height: 1.1;">${studentName}</span>`;
+            } else {
+                htmlString += `<span style="color: #cbd5e1; font-size: ${fontSize}px;">—</span>`;
+            }
+            htmlString += '</td>';
+        }
+        htmlString += '</tr>';
+    }
+
+    htmlString += `
+            </tbody>
+        </table>
+    </div>
+    `;
+
+    // 3. Paramètres PDF
+    const opt = {
+        margin:       10, // Marge de 10mm
+        filename:     'plan_salle_' + nomDevoir.replace(/\s+/g, '_') + '.pdf',
+        image:        { type: 'jpeg', quality: 1 },
+        html2canvas:  { scale: 2 }, 
+        jsPDF:        { orientation: 'landscape', unit: 'mm', format: 'a4' }
+    };
+
+    // 4. Génération
+    html2pdf().set(opt).from(htmlString).save();
+}
+
+// --- 3. DRAG AND DROP ---
 document.addEventListener('DOMContentLoaded', () => {
     let draggedCard = null;
     let sourceZone = null;
 
-    // 1. Gérer le début et la fin du clic sur une carte étudiant
     function bindCardEvents(card) {
         card.addEventListener('dragstart', function(e) {
             draggedCard = this;
@@ -238,113 +305,83 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Initialiser les événements sur les cartes existantes
     document.querySelectorAll('.student-card').forEach(bindCardEvents);
 
-function normalizeType(type) {
-            if (!type) return 'none';
-            if (type === '0' || type === 'vide') return 'vide';
-            if (type === '1' || type === 'normal') return 'normal';
-            if (type === '2' || type === 'prof') return 'prof';
-            if (type === '3' || type === 'pmr') return 'pmr';
-            if (type === '4' || type === 'tiers') return 'tiers';
-            return 'none';
-        }
+    function normalizeType(type) {
+        if (!type) return 'none';
+        if (type === '0' || type === 'vide') return 'vide';
+        if (type === '1' || type === 'normal') return 'normal';
+        if (type === '2' || type === 'prof') return 'prof';
+        if (type === '3' || type === 'pmr') return 'pmr';
+        if (type === '4' || type === 'tiers') return 'tiers';
+        return 'none';
+    }
 
-        function getEmptySlotText(type) {
-            const t = normalizeType(type);
-            if (t === 'vide') return 'Place vide';
-            if (t === 'prof') return 'Bureau prof';
-            if (t === 'pmr') return 'PMR libre';
-            if (t === 'tiers') return 'Tiers Temps libre';
-            if (t === 'normal') return 'Place libre';
-            return 'Non configuré';
-        }
+    function getEmptySlotClass(type) {
+        const t = normalizeType(type);
+        if (t === 'vide') return 'empty-slot text-slate-400 text-[9px] sm:text-[10px] font-medium w-full text-center truncate';
+        if (t === 'pmr') return 'empty-slot text-orange-600 text-[9px] sm:text-[10px] font-medium w-full text-center truncate bg-orange-50 border border-orange-200 rounded p-0.5';
+        if (t === 'tiers') return 'empty-slot text-purple-600 text-[9px] sm:text-[10px] font-medium w-full text-center truncate bg-purple-50 border border-purple-200 rounded p-0.5';
+        if (t === 'normal') return 'empty-slot text-green-600 text-[9px] sm:text-[10px] font-medium w-full text-center truncate';
+        return 'empty-slot text-slate-300 text-[9px] italic no-print truncate';
+    }
 
-        function getEmptySlotClass(type) {
-            const t = normalizeType(type);
-            if (t === 'vide') return 'empty-slot text-slate-400 text-xs font-medium bg-gray-100 border-2 border-gray-300 rounded px-2 py-1';
-            if (t === 'prof') return 'empty-slot text-blue-600 text-xs font-medium bg-blue-50 border-2 border-blue-300 rounded px-2 py-1';
-            if (t === 'pmr') return 'empty-slot text-orange-600 text-xs font-medium bg-orange-50 border-2 border-orange-300 rounded px-2 py-1';
-            if (t === 'tiers') return 'empty-slot text-purple-600 text-xs font-medium bg-purple-50 border-2 border-purple-300 rounded px-2 py-1';
-            if (t === 'normal') return 'empty-slot text-green-600 text-xs font-medium bg-green-50 border-2 border-green-300 rounded px-2 py-1';
-            return 'empty-slot text-slate-300 text-xs italic';
-        }
-
-        function renderEmptySlot(zone) {
-            const content = zone.querySelector('.content-area');
-            content.innerHTML = '';
-            const type = normalizeType(zone.dataset.type);
-            const slot = document.createElement('div');
-            slot.className = getEmptySlotClass(type);
-            slot.innerHTML = `<i class="fa-solid ${type === 'vide' ? 'fa-ban' : type === 'prof' ? 'fa-chalkboard-teacher' : type === 'pmr' ? 'fa-wheelchair' : 'fa-circle-question'} mr-1"></i>${getEmptySlotText(type)}`;
-            content.appendChild(slot);
-        }
-
-        // 2. Gérer les zones où on peut lâcher les cartes (les cases <td>)
-    document.querySelectorAll('.drop-zone').forEach(zone => {
+    function renderEmptySlot(zone) {
+        const content = zone.querySelector('.content-area');
+        content.innerHTML = '';
+        const type = normalizeType(zone.dataset.type);
+        const slot = document.createElement('div');
+        slot.className = getEmptySlotClass(type);
         
-        // Autoriser le dépôt
-        zone.addEventListener('dragover', e => {
-            e.preventDefault();
-            zone.classList.add('dragover');
-        });
+        let icon = type === 'vide' ? 'fa-ban' : type === 'pmr' ? 'fa-wheelchair' : type === 'tiers' ? 'fa-clock' : 'fa-chair';
+        let text = type === 'vide' ? 'Vide' : type === 'pmr' ? 'PMR' : type === 'tiers' ? 'Tiers' : 'Libre';
+        
+        slot.innerHTML = `<i class="fa-solid ${icon} lg:mr-1 no-print"></i><span class="hidden lg:inline">${text}</span>`;
+        content.appendChild(slot);
+    }
 
-        // Quand on sort de la zone avec la souris
-        zone.addEventListener('dragleave', () => {
-            zone.classList.remove('dragover');
-        });
+    document.querySelectorAll('.drop-zone').forEach(zone => {
+        zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+        zone.addEventListener('dragleave', () => { zone.classList.remove('dragover'); });
 
-        // QUAND ON LACHE LA CARTE !
         zone.addEventListener('drop', function(e) {
             e.preventDefault();
             this.classList.remove('dragover');
-
             if (!draggedCard) return;
 
             const targetZone = this;
-            if (targetZone === sourceZone) return; // Si on lâche au même endroit, on ne fait rien
+            if (targetZone === sourceZone) return;
 
             const targetType = normalizeType(targetZone.dataset.type || 'none');
-            const sourceType = normalizeType(sourceZone.dataset.type || 'none');
             const isPMRStudent = draggedCard.dataset.pmr === '1';
             const isTiersTempsStudent = draggedCard.dataset.tierstemps === '1';
 
             if (targetType === 'vide' || targetType === 'prof' || targetType === 'none') {
-                alert('Placement impossible : cette case n\'est pas utilisable pour un étudiant.');
+                alert('Placement impossible : cette case n\'est pas utilisable.');
                 return;
             }
 
             if (targetType === 'pmr' && !isPMRStudent) {
-                const proceed = confirm('Attention : vous placez un étudiant non PMR sur une place PMR. Continuer ?');
-                if (!proceed) return;
+                if(!confirm('Attention : étudiant non PMR sur place PMR. Continuer ?')) return;
             }
 
             if (targetType === 'tiers' && !isTiersTempsStudent) {
-                const proceed = confirm('Attention : vous placez un étudiant non Tiers Temps sur une place Tiers Temps. Continuer ?');
-                if (!proceed) return;
+                if(!confirm('Attention : étudiant non Tiers Temps sur place Tiers Temps. Continuer ?')) return;
             }
 
             const targetContentArea = targetZone.querySelector('.content-area');
             const sourceContentArea = sourceZone.querySelector('.content-area');
-
             const targetCard = targetContentArea.querySelector('.student-card');
 
             if (targetCard) {
-                // Échange les deux étudiants
                 sourceContentArea.appendChild(targetCard);
                 targetContentArea.appendChild(draggedCard);
             } else {
-                // Déplacement simple
                 targetContentArea.innerHTML = '';
                 targetContentArea.appendChild(draggedCard);
-
-                // Recrée le label de la place source selon son type
                 sourceContentArea.innerHTML = '';
                 renderEmptySlot(sourceZone);
             }
-
-            // Si la cible était vide au départ, on n'ajoute pas label ici car la carte prend déjà la place.
         });
     });
 });

@@ -646,6 +646,65 @@ switch ($page) {
         ]);
         break;
 
+
+    case 'salles':
+        $salleDAO = new SalleDAO($pdo);
+        $batimentDAO = new BatimentDAO($pdo);
+
+        $erreur = null;
+        $success = $_GET['success'] ?? null;
+
+        // --- ACTION : MODIFIER (Depuis la ligne du tableau) ---
+        if (isset($_GET['action']) && $_GET['action'] === 'modifier' && isset($_GET['id']) && $_SERVER['REQUEST_METHOD'] === 'POST') {
+            $id_salle = (int) $_GET['id'];
+            $nom_salle = trim($_POST['nom_salle'] ?? '');
+            $id_bat = (int) $_POST['id_bat'];
+            $etage = (int) $_POST['etage'];
+            $capacite = (int) $_POST['capacite'];
+
+            if (!empty($nom_salle) && $id_bat > 0) {
+                $salle = $salleDAO->getById($id_salle);
+                if ($salle) {
+                    // On garde l'ancien id_dpt (s'il y en a un)
+                    $salleUpdate = new Salle($id_salle, $nom_salle, $etage, $id_bat, $salle->getIdDpt(), $capacite);
+                    $salleDAO->update($salleUpdate);
+                    header('Location: index.php?page=salles&success=' . urlencode('Salle modifiée avec succès !'));
+                    exit;
+                }
+            }
+        }
+
+        // --- ACTION : SUPPRIMER ---
+        if (isset($_GET['action']) && $_GET['action'] === 'supprimer' && isset($_GET['id'])) {
+            try {
+                // On supprime d'abord les sièges associés à la salle
+                $pdo->prepare("DELETE FROM siege WHERE id_salle = ?")->execute([(int) $_GET['id']]);
+                // On supprime la salle
+                $salleDAO->delete((int) $_GET['id']);
+
+                header('Location: index.php?page=salles&success=' . urlencode('Salle et ses sièges supprimés avec succès !'));
+                exit;
+            } catch (PDOException $e) {
+                header('Location: index.php?page=salles&erreur=' . urlencode('Erreur lors de la suppression.'));
+                exit;
+            }
+        }
+
+        // --- AFFICHAGE DE LA PAGE ---
+        $salles = $salleDAO->getAll();
+        $batiments = $batimentDAO->getAll();
+
+        echo $twig->render('pages/salles.html.twig', [
+            'title' => 'Salles',
+            'salles' => $salles,
+            'batiments' => $batiments,
+            'user' => $user,
+            'erreur' => $erreur,
+            'success' => $success,
+            'current_page' => $page
+        ]);
+        break;
+
     case 'voir_groupes':
         if (!isset($_GET['id'])) {
             header('Location: index.php?page=promotions');
@@ -950,10 +1009,25 @@ switch ($page) {
                 $heure_fin_estimee = date('H:i', $end_timestamp);
             }
 
+            $jour_semaine = 0;
+            if (!empty($date_devoir)) {
+                $jour_semaine = (int) date('N', strtotime($date_devoir));
+            }
+
+            $stmtCheckDate = $pdo->prepare("SELECT nom_devoir FROM devoir WHERE date_devoir = ?");
+            $stmtCheckDate->execute([$date_devoir]);
+            $devoir_existant = $stmtCheckDate->fetchColumn();
+
             if (empty($nom_devoir) || empty($date_devoir) || empty($heure_devoir) || empty($duree_devoir)) {
                 $error = "Veuillez remplir tous les champs obligatoires.";
+            } elseif ($devoir_existant) {
+                $error = "Un examen est déjà prévu à cette date (" . $devoir_existant . "). Veuillez choisir une autre date.";
             } elseif ($date_devoir < $aujourdhui) {
                 $error = "Impossible : La date de l'examen est déjà passée.";
+            } elseif ($jour_semaine === 7) {
+                $error = "L'IUT est fermé le dimanche. Impossible de planifier un examen.";
+            } elseif ($jour_semaine === 6 && ($heure_devoir >= '12:00' || $heure_fin_estimee > '12:00')) {
+                $error = "Le samedi, l'IUT ferme à 12h00. L'examen doit commencer et se terminer avant midi (Fin estimée : " . $heure_fin_estimee . ").";
             } elseif ($heure_devoir < '08:00') {
                 $error = "L'IUT est fermé. L'examen ne peut pas commencer avant 08h00.";
             } elseif ($heure_fin_estimee > '18:00') {
@@ -961,7 +1035,6 @@ switch ($page) {
             } elseif ($duree_secondes <= 0) {
                 $error = "Erreur : La durée de l'examen ne peut pas être de 0 minute.";
             } elseif ($duree_secondes > (4 * 3600)) {
-                // 4 * 3600 secondes = 4 heures
                 $error = "La durée est trop longue. Le règlement des études limite un examen continu à 4h00 maximum.";
             } elseif (mb_strlen($nom_devoir) > 100) {
                 $error = "Le nom de l'examen est trop long (100 caractères max).";
@@ -997,6 +1070,7 @@ switch ($page) {
             'val_duree' => $duree_devoir ?? '02:00'
         ]);
         break;
+
     case 'nouveau_placement':
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $id_devoir = (int) $_POST['id_devoir'];

@@ -107,7 +107,6 @@
         document.getElementById('bloc_bouton').classList.add('hidden', 'opacity-0');
 
         if (promoId) {
-            // Mise à jour dynamique du texte "Toute la promotion" avec le nombre total !
             const optionChoisie = promoSelect.options[promoSelect.selectedIndex];
             const nbTotal = optionChoisie.getAttribute('data-nb');
             optAll.textContent = `🎓 Toute la promotion (${nbTotal} étudiants)`;
