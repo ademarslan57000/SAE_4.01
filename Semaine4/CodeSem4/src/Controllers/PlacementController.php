@@ -293,5 +293,36 @@ class PlacementController
             'user' => $user
         ]);
     }
+    public function nouveauDevoir($user)
+    {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $nom_devoir = trim($_POST['nom_devoir'] ?? '');
+            $date_devoir = $_POST['date_devoir'] ?? '';
+            $heure_devoir = $_POST['heure_devoir'] ?? '';
+            $duree_devoir = $_POST['duree_devoir'] ?? '';
+
+            if (!empty($nom_devoir) && !empty($date_devoir)) {
+                $stmt = $this->pdo->prepare("INSERT INTO devoir (nom_devoir, date_devoir, heure_devoir, duree_devoir, id_ens) VALUES (?, ?, ?, ?, ?)");
+                $stmt->execute([
+                    $nom_devoir,
+                    $date_devoir,
+                    $heure_devoir,
+                    $duree_devoir,
+                    $_SESSION['prof_id']
+                ]);
+
+                header('Location: index.php?page=nouveau_placement&success=' . urlencode('Examen créé avec succès ! Sélectionnez-le ci-dessous.'));
+                exit;
+            }
+        }
+
+        echo $this->twig->render('pages/nouveau_devoir.html.twig', [
+            'title' => 'Créer un examen',
+            'user' => $user
+        ]);
+    }
 }
+
+
+
 ?>
