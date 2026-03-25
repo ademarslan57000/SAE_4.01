@@ -1,0 +1,297 @@
+<?php
+namespace App\Controllers;
+
+use PDO;
+use Twig\Environment;
+
+class PlacementController
+{
+    private $pdo;
+    private $twig;
+
+    public function __construct(PDO $pdo, Environment $twig)
+    {
+        $this->pdo = $pdo;
+        $this->twig = $twig;
+    }
+
+    // --- ÉTAPE 1 : Formulaire de création du devoir ---
+    public function placement($user)
+    {
+        $error = null;
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $nom_devoir = trim($_POST['nom_devoir'] ?? '');
+            $date_devoir = $_POST['date_devoir'] ?? '';
+            $heure_devoir = $_POST['heure_devoir'] ?? '';
+            $duree_devoir = $_POST['duree_devoir'] ?? '';
+
+            $aujourdhui = date('Y-m-d');
+            $start_timestamp = strtotime($heure_devoir);
+            $duree_parts = explode(':', $duree_devoir);
+            $duree_secondes = (count($duree_parts) >= 2) ? ((int) $duree_parts[0] * 3600) + ((int) $duree_parts[1] * 60) : 0;
+            $heure_fin_estimee = date('H:i', $start_timestamp + $duree_secondes);
+            $jour_semaine = (int) date('N', strtotime($date_devoir));
+
+            $stmtCheckDate = $this->pdo->prepare("SELECT nom_devoir FROM devoir WHERE date_devoir = ?");
+            $stmtCheckDate->execute([$date_devoir]);
+            $devoir_existant = $stmtCheckDate->fetchColumn();
+
+            if (empty($nom_devoir) || empty($date_devoir) || empty($heure_devoir) || empty($duree_devoir)) {
+                $error = "Veuillez remplir tous les champs obligatoires.";
+            } elseif ($devoir_existant) {
+                $error = "Un examen est déjà prévu à cette date (" . $devoir_existant . "). Veuillez choisir une autre date.";
+            } elseif ($date_devoir < $aujourdhui) {
+                $error = "Impossible : La date de l'examen est déjà passée.";
+            } elseif ($jour_semaine === 7) {
+                $error = "L'IUT est fermé le dimanche. Impossible de planifier un examen.";
+            } elseif ($jour_semaine === 6 && ($heure_devoir >= '12:00' || $heure_fin_estimee > '12:00')) {
+                $error = "Le samedi, l'IUT ferme à 12h00. L'examen doit commencer et se terminer avant midi (Fin estimée : " . $heure_fin_estimee . ").";
+            } elseif ($heure_devoir < '08:00') {
+                $error = "L'IUT est fermé. L'examen ne peut pas commencer avant 08h00.";
+            } elseif ($heure_fin_estimee > '18:00') {
+                $error = "L'examen termine trop tard (Fin estimée : " . $heure_fin_estimee . "). Il doit finir avant 18h00.";
+            } elseif ($duree_secondes <= 0) {
+                $error = "Erreur : La durée de l'examen ne peut pas être de 0 minute.";
+            } elseif ($duree_secondes > (4 * 3600)) {
+                $error = "La durée est trop longue. Le règlement des études limite un examen continu à 4h00 maximum.";
+            } elseif (mb_strlen($nom_devoir) > 100) {
+                $error = "Le nom de l'examen est trop long (100 caractères max).";
+            } else {
+                $stmt = $this->pdo->prepare("INSERT INTO devoir (nom_devoir, date_devoir, heure_devoir, duree_devoir, id_ens) VALUES (?, ?, ?, ?, ?)");
+                $stmt->execute([$nom_devoir, $date_devoir, $heure_devoir, $duree_devoir, $_SESSION['prof_id']]);
+                header('Location: index.php?page=nouveau_placement&id_devoir=' . $this->pdo->lastInsertId());
+                exit;
+            }
+        }
+
+        echo $this->twig->render('pages/placement.html.twig', [
+            'title' => 'Nouveau Placement',
+            'user' => $user,
+            'error' => $error
+        ]);
+    }
+
+    // --- ÉTAPE 2 : Sélection Promo / Groupe / Salle ---
+    public function nouveauPlacement($user)
+    {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $id_devoir = (int) $_POST['id_devoir'];
+            $id_promo = (int) $_POST['id_promo'];
+            $id_groupe = $_POST['id_groupe'];
+            $id_salle = (int) $_POST['id_salle'];
+            header("Location: index.php?page=generer_placement&devoir=$id_devoir&promo=$id_promo&groupe=$id_groupe&salle=$id_salle");
+            exit;
+        }
+
+        $promotions = $this->pdo->query("SELECT p.*, COUNT(e.id_etudiant) as nb_etudiants FROM promotion p LEFT JOIN groupe g ON p.id_promo = g.id_promo LEFT JOIN etudiant e ON g.id_groupe = e.id_groupe AND e.est_actif = 1 GROUP BY p.id_promo")->fetchAll(PDO::FETCH_ASSOC);
+        $devoirs = $this->pdo->query("SELECT * FROM devoir ORDER BY id_devoir DESC")->fetchAll(PDO::FETCH_ASSOC);
+        $groupes = $this->pdo->query("SELECT g.*, COUNT(e.id_etudiant) as nb_etudiants FROM groupe g LEFT JOIN etudiant e ON g.id_groupe = e.id_groupe AND e.est_actif = 1 GROUP BY g.id_groupe")->fetchAll(PDO::FETCH_ASSOC);
+        $salles = $this->pdo->query("SELECT * FROM salle ORDER BY nom_salle")->fetchAll(PDO::FETCH_ASSOC);
+
+        echo $this->twig->render('pages/nouveau_placement.html.twig', [
+            'user' => $user,
+            'promotions' => $promotions,
+            'devoirs' => $devoirs,
+            'groupes' => $groupes,
+            'salles' => $salles,
+            'id_devoir_preselect' => $_GET['id_devoir'] ?? null
+        ]);
+    }
+
+    // --- ÉTAPE 3 : L'Algorithme de placement ---
+    public function genererPlacement($user)
+    {
+        $id_devoir = (int) ($_GET['devoir'] ?? 0);
+        $id_groupe = (int) ($_GET['groupe'] ?? 0);
+        $id_promo = (int) ($_GET['promo'] ?? 0);
+        $id_salle = (int) ($_GET['salle'] ?? 0);
+
+        if (!$id_devoir || !$id_salle) {
+            die("Erreur : Paramètres manquants.");
+        }
+
+        $session_key = "placement_cache_{$id_devoir}_{$id_promo}_{$id_groupe}_{$id_salle}";
+
+        if (isset($_GET['reshuffle']) && $_GET['reshuffle'] == '1') {
+            unset($_SESSION[$session_key]);
+            header("Location: index.php?page=generer_placement&devoir=$id_devoir&promo=$id_promo&groupe=$id_groupe&salle=$id_salle");
+            exit;
+        }
+
+        $stmtDev = $this->pdo->prepare("SELECT id_devoir, nom_devoir, DATE_FORMAT(date_devoir, '%d/%m/%Y') as date_fr FROM devoir WHERE id_devoir = :id");
+        $stmtDev->execute(['id' => $id_devoir]);
+        $devoir = $stmtDev->fetch(PDO::FETCH_ASSOC);
+
+        if (!$devoir) {
+            die("Erreur : Devoir introuvable.");
+        }
+
+        $stmtSalle = $this->pdo->prepare("SELECT nom_salle FROM salle WHERE id_salle = :id");
+        $stmtSalle->execute(['id' => $id_salle]);
+        $salle = $stmtSalle->fetch(PDO::FETCH_ASSOC);
+
+        if (!$salle) {
+            die("Erreur : Salle introuvable.");
+        }
+
+        if (isset($_SESSION[$session_key])) {
+            // SI LE PLACEMENT EXISTE DÉJÀ EN MÉMOIRE, ON LE RÉCUPÈRE !
+            $grid = $_SESSION[$session_key]['grid'];
+            $warnings = $_SESSION[$session_key]['warnings'];
+            $maxX = $_SESSION[$session_key]['maxX'];
+            $maxY = $_SESSION[$session_key]['maxY'];
+
+        } else {
+            // SINON, ON LANCE L'ALGORITHME LOURD DE GÉNÉRATION
+
+            if ($id_promo > 0 && $id_groupe === 0) {
+                $stmtEtu = $this->pdo->prepare("SELECT e.id_etudiant, e.nom_etudiant, e.prenom_etudiant, e.mob_reduite, e.tiers_temps FROM etudiant e JOIN groupe g ON e.id_groupe = g.id_groupe WHERE g.id_promo = :id AND e.est_actif = 1");
+                $stmtEtu->execute(['id' => $id_promo]);
+            } else {
+                $stmtEtu = $this->pdo->prepare("SELECT id_etudiant, nom_etudiant, prenom_etudiant, mob_reduite, tiers_temps FROM etudiant WHERE id_groupe = :id AND est_actif = 1");
+                $stmtEtu->execute(['id' => $id_groupe]);
+            }
+            $etudiants = $stmtEtu->fetchAll(PDO::FETCH_ASSOC);
+
+            $stmtSiege = $this->pdo->prepare("SELECT id_siege, coord_x, coord_y, type_siege FROM siege WHERE id_salle = :id_salle ORDER BY coord_y, coord_x");
+            $stmtSiege->execute(['id_salle' => $id_salle]);
+            $sieges = $stmtSiege->fetchAll(PDO::FETCH_ASSOC);
+
+            if (empty($sieges)) {
+                die("Erreur : Aucun siège trouvé dans cette salle.");
+            }
+
+            $maxXTemp = 0;
+            $maxYTemp = 0;
+            foreach ($sieges as $s) {
+                if ($s['coord_x'] > $maxXTemp)
+                    $maxXTemp = $s['coord_x'];
+                if ($s['coord_y'] > $maxYTemp)
+                    $maxYTemp = $s['coord_y'];
+            }
+
+            $grid = [];
+            for ($y = 1; $y <= $maxYTemp + 1; $y++) {
+                for ($x = 1; $x <= $maxXTemp + 1; $x++) {
+                    $grid[$y][$x] = ['type' => 'none', 'etudiant' => null];
+                }
+            }
+
+            $siegesNormaux = [];
+            $siegesPMR = [];
+            $siegesTiersTemps = [];
+            foreach ($sieges as $siege) {
+                $x = $siege['coord_x'] + 1;
+                $y = $siege['coord_y'] + 1;
+                switch ($siege['type_siege']) {
+                    case 0:
+                        $grid[$y][$x] = ['type' => 'couloir', 'etudiant' => null, 'siege_type' => 0];
+                        break;
+                    case 1:
+                        $grid[$y][$x] = ['type' => 'normal', 'etudiant' => null, 'siege_type' => 1];
+                        $siegesNormaux[] = $siege;
+                        break;
+                    case 2:
+                        $grid[$y][$x] = ['type' => 'prof', 'etudiant' => null, 'siege_type' => 2];
+                        break;
+                    case 3:
+                        $grid[$y][$x] = ['type' => 'pmr', 'etudiant' => null, 'siege_type' => 3];
+                        $siegesPMR[] = $siege;
+                        break;
+                    case 4:
+                        $grid[$y][$x] = ['type' => 'tiers', 'etudiant' => null, 'siege_type' => 4];
+                        $siegesTiersTemps[] = $siege;
+                        break;
+                }
+            }
+
+            $tousLesSieges = array_merge($siegesNormaux, $siegesPMR, $siegesTiersTemps);
+            if (count($etudiants) > count($tousLesSieges)) {
+                die("Erreur : Pas assez de sièges disponibles.");
+            }
+
+            shuffle($etudiants);
+            shuffle($tousLesSieges);
+
+            $warnings = [];
+            $occupiedPositions = [];
+
+            $calculateDistance = function ($x1, $y1, $x2, $y2) {
+                return sqrt(pow($x2 - $x1, 2) + pow($y2 - $y1, 2));
+            };
+
+            $findOptimalSeat = function ($tousLesSieges, $occupiedPositions, $calculateDistance) {
+                if (empty($occupiedPositions))
+                    return array_rand($tousLesSieges);
+                $bestIndex = null;
+                $bestMinDistance = -1;
+                foreach ($tousLesSieges as $index => $siege) {
+                    $seatX = $siege['coord_x'];
+                    $seatY = $siege['coord_y'];
+                    $minDistance = PHP_FLOAT_MAX;
+                    foreach ($occupiedPositions as $occupiedPos) {
+                        $minDistance = min($minDistance, $calculateDistance($seatX, $seatY, $occupiedPos['x'], $occupiedPos['y']));
+                    }
+                    if ($minDistance > $bestMinDistance) {
+                        $bestMinDistance = $minDistance;
+                        $bestIndex = $index;
+                    }
+                }
+                return $bestIndex;
+            };
+
+            foreach ($etudiants as $etu) {
+                if (!empty($tousLesSieges)) {
+                    $optimalIndex = $findOptimalSeat($tousLesSieges, $occupiedPositions, $calculateDistance);
+                    $selectedSieges = array_values($tousLesSieges);
+                    $siege = $selectedSieges[$optimalIndex];
+                    array_splice($tousLesSieges, $optimalIndex, 1);
+
+                    $x = $siege['coord_x'] + 1;
+                    $y = $siege['coord_y'] + 1;
+
+                    $occupiedPositions[] = ['x' => $siege['coord_x'], 'y' => $siege['coord_y']];
+
+                    $label = $etu['prenom_etudiant'] . " " . $etu['nom_etudiant'];
+                    if ($etu['tiers_temps'] == 1)
+                        $label = "⏱️ " . $label;
+                    elseif ($etu['mob_reduite'] == 1)
+                        $label = "🦽 " . $label;
+
+                    if (!($etu['tiers_temps'] == 1) && $siege['type_siege'] == 4) {
+                        $warnings[] = "L'étudiant $label a été placé sur une place Tiers Temps.";
+                    } elseif (!($etu['mob_reduite'] == 1) && $siege['type_siege'] == 3) {
+                        $warnings[] = "L'étudiant $label a été placé sur une place PMR.";
+                    }
+
+                    $grid[$y][$x]['etudiant'] = $label;
+                    $grid[$y][$x]['est_pmr'] = ($etu['mob_reduite'] == 1);
+                    $grid[$y][$x]['est_tiers_temps'] = ($etu['tiers_temps'] == 1);
+                }
+            }
+
+            $maxX = $maxXTemp + 1;
+            $maxY = $maxYTemp + 1;
+
+            // ON SAUVEGARDE EN MÉMOIRE POUR LE PROCHAIN RAFRAICHISSEMENT F5
+            $_SESSION[$session_key] = [
+                'grid' => $grid,
+                'warnings' => $warnings,
+                'maxX' => $maxX,
+                'maxY' => $maxY
+            ];
+        }
+
+        echo $this->twig->render('pages/resultat_placement.html.twig', [
+            'title' => 'Plan de salle',
+            'devoir' => $devoir,
+            'salle' => $salle,
+            'grid' => $grid,
+            'maxX' => $maxX,
+            'maxY' => $maxY,
+            'warnings' => $warnings,
+            'user' => $user
+        ]);
+    }
+}
+?>

@@ -14,8 +14,8 @@ function toggleEditPromo(id, isEditing) {
     .getElementById("edit_dpt_promo_" + id)
     .classList.toggle("hidden", !isEditing);
 
-  let inputNom = document.getElementById("edit_nom_promo_" + id);
-  let inputAnnee = document.getElementById("edit_annee_promo_" + id);
+  const inputNom = document.getElementById("edit_nom_promo_" + id);
+  const inputAnnee = document.getElementById("edit_annee_promo_" + id);
 
   inputNom.classList.toggle("hidden", !isEditing);
   inputAnnee.classList.toggle("hidden", !isEditing);
@@ -37,18 +37,18 @@ function toggleEditPromo(id, isEditing) {
 
 document.addEventListener("keydown", function (event) {
   if (event.key === "Escape") {
-    let openEdits = document.querySelectorAll(
+    const openEdits = document.querySelectorAll(
       '[id^="btn_edit_promo_"]:not(.hidden)',
     );
 
     openEdits.forEach(function (editDiv) {
-      let id = editDiv.id.replace("btn_edit_promo_", "");
+      const id = editDiv.id.replace("btn_edit_promo_", "");
       toggleEditPromo(id, false);
     });
 
-    let activeElement = document.activeElement;
-    let newNomInput = document.getElementById("new_nom");
-    let newAnneeInput = document.getElementById("new_annee");
+    const activeElement = document.activeElement;
+    const newNomInput = document.getElementById("new_nom");
+    const newAnneeInput = document.getElementById("new_annee");
 
     if (activeElement === newNomInput || activeElement === newAnneeInput) {
       newNomInput.value = "";

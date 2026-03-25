@@ -16,10 +16,8 @@ function openDeleteModal(url, itemName = "cet élément") {
   const content = document.getElementById("delete-modal-content");
   const btn = document.getElementById("delete-modal-btn");
   const msg = document.getElementById("delete-modal-message");
-
   msg.innerHTML = `Êtes-vous sûr de vouloir supprimer <strong>${itemName}</strong> ?<br>Cette action est irréversible.`;
   btn.href = url;
-
   modal.classList.remove("hidden");
   modal.classList.add("flex");
   setTimeout(() => {
@@ -52,24 +50,30 @@ document.addEventListener("DOMContentLoaded", () => {
   const urlParams = new URLSearchParams(globalThis.location.search);
   const successParam = urlParams.get("success");
 
-  if (successParam !== null) {
-    const toast = document.getElementById("toast-success");
-    const messageEl = document.getElementById("toast-success-message");
+  // On vérifie la présence du paramètre ET des éléments HTML dans base.html.twig
+  const toast = document.getElementById("toast-success");
+  const messageEl = document.getElementById("toast-success-message");
 
-    if (successParam !== "1" && successParam.trim() !== "") {
-      messageEl.textContent = successParam;
-    } else {
-      messageEl.textContent = "Action réalisée avec succès !";
-    }
+  if (successParam && toast && messageEl) {
+    // Décodage du message URL (gère les + et les %XX)
+    messageEl.textContent = decodeURIComponent(
+      successParam.replace(/\+/g, " "),
+    );
 
+    // Affichage fluide
     toast.classList.remove("hidden");
+    toast.classList.add("flex"); // Force le flex pour l'alignement icône/texte
+
+    // Petit délai pour laisser le navigateur enregistrer le "display: flex" avant l'animation
     setTimeout(() => {
       toast.classList.remove("-translate-y-10", "opacity-0");
       toast.classList.add("translate-y-0", "opacity-100");
-    }, 10);
+    }, 50);
 
-    setTimeout(closeToast, 3000);
+    // Auto-fermeture après 3.5 secondes
+    setTimeout(closeToast, 3500);
 
+    // Nettoyage propre de l'URL (QualDev : l'utilisateur ne voit pas le succès au refresh)
     urlParams.delete("success");
     const newUrl =
       globalThis.location.pathname +

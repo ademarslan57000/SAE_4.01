@@ -8,10 +8,9 @@ class Salle
     private $id_bat;
     private $id_dpt;
     private $capacite;
-    private $intercal;
 
 
-    public function __construct($id, $nom_salle, $etage, $id_bat, $id_dpt, $capacite, $intercal)
+    public function __construct($id, $nom_salle, $etage, $id_bat, $id_dpt, $capacite)
     {
         $this->id = $id;
         $this->nom_salle = $nom_salle;
@@ -19,7 +18,6 @@ class Salle
         $this->id_bat = $id_bat;
         $this->id_dpt = $id_dpt;
         $this->capacite = $capacite;
-        $this->intercal = $intercal;
     }
     public function getId()
     {
@@ -54,11 +52,6 @@ class Salle
         return $this->capacite;
     }
 
-    public function getIntercal()
-    {
-        return $this->intercal;
-    }
-
     public function setId($id)
     {
         $this->id = $id;
@@ -82,10 +75,6 @@ class Salle
     public function setCapacite($capacite)
     {
         $this->capacite = $capacite;
-    }
-    public function setIntercal($intercal)
-    {
-        $this->intercal = $intercal;
     }
 }
 ?>

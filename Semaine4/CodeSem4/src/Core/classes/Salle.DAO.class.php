@@ -13,8 +13,8 @@ class SalleDAO
 
     public function create(Salle $salle)
     {
-        $query = "INSERT INTO salle (nom_salle, etage, id_bat, id_dpt, capacite, intercal) 
-                  VALUES (:nom_salle, :etage, :id_bat, :id_dpt, :capacite, :intercal)";
+        $query = "INSERT INTO salle (nom_salle, etage, id_bat, id_dpt, capacite) 
+                  VALUES (:nom_salle, :etage, :id_bat, :id_dpt, :capacite)";
 
         $stmt = $this->pdo->prepare($query);
 
@@ -23,7 +23,6 @@ class SalleDAO
         $stmt->bindValue(':id_bat', $salle->getIdBat(), PDO::PARAM_INT);
         $stmt->bindValue(':id_dpt', $salle->getIdDpt(), PDO::PARAM_INT);
         $stmt->bindValue(':capacite', $salle->getCapacite(), PDO::PARAM_INT);
-        $stmt->bindValue(':intercal', $salle->getIntercal(), PDO::PARAM_INT);
 
         $result = $stmt->execute();
 
@@ -51,7 +50,6 @@ class SalleDAO
                 $row['id_bat'],
                 $row['id_dpt'],
                 $row['capacite'],
-                $row['intercal']
             );
         }
 
@@ -72,7 +70,6 @@ class SalleDAO
                 $row['id_bat'],
                 $row['id_dpt'],
                 $row['capacite'],
-                $row['intercal']
             );
         }
 
@@ -83,7 +80,7 @@ class SalleDAO
     {
         $query = "UPDATE salle 
                   SET nom_salle = :nom_salle, etage = :etage, id_bat = :id_bat, 
-                      id_dpt = :id_dpt, capacite = :capacite, intercal = :intercal 
+                      id_dpt = :id_dpt, capacite = :capacite
                   WHERE id_salle = :id_salle";
 
         $stmt = $this->pdo->prepare($query);
@@ -94,7 +91,6 @@ class SalleDAO
         $stmt->bindValue(':id_bat', $salle->getIdBat(), PDO::PARAM_INT);
         $stmt->bindValue(':id_dpt', $salle->getIdDpt(), PDO::PARAM_INT);
         $stmt->bindValue(':capacite', $salle->getCapacite(), PDO::PARAM_INT);
-        $stmt->bindValue(':intercal', $salle->getIntercal(), PDO::PARAM_INT);
 
         return $stmt->execute();
     }

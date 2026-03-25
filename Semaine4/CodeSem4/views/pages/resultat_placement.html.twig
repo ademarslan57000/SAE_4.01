@@ -4,7 +4,7 @@
 {% block header_title %}Plan : {{ devoir.nom_devoir }}{% endblock %}
 
 {% block content %}
-<div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden p-4 sm:p-8 flex flex-col h-full">
+<div class="bg-white border border-slate-100 rounded-2xl shadow-sm p-4 sm:p-8 flex flex-col min-h-full">
     
     {% if warnings is defined and warnings|length > 0 %}
     <div class="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-xl no-print">
@@ -49,7 +49,6 @@
         </div>
     </div>
 
-    {# LÉGENDE DES TYPES DE PLACES #}
     <div class="mb-6 p-3 sm:p-4 bg-slate-50 border border-slate-200 rounded-xl no-print shrink-0">
         <h3 class="text-xs sm:text-sm font-semibold text-slate-800 mb-2 sm:mb-3">Légende des places :</h3>
         <div class="flex flex-wrap gap-3 sm:gap-4">
@@ -60,7 +59,7 @@
         </div>
     </div>
 
-    <div class="relative w-full h-[68vh] bg-slate-50 border border-slate-200 rounded-2xl p-2 sm:p-4 flex flex-col print-area">
+    <div class="relative w-full flex-1 max-h-[75vh] bg-slate-50 border border-slate-200 rounded-2xl p-2 sm:p-4 flex flex-col print-area">
         
         <div class="w-full flex justify-center mb-2 sm:mb-4 no-print shrink-0">
             <div class="bg-slate-800 text-white px-4 sm:px-8 py-1.5 sm:py-2 rounded-lg font-bold shadow-lg tracking-widest text-[10px] sm:text-xs">
@@ -68,8 +67,8 @@
             </div>
         </div>
 
-        <div class="flex-1 w-full min-h-0">
-            <table class="w-full h-full table-fixed border-separate border-spacing-1 sm:border-spacing-2 select-none mx-auto">
+        <div class="w-full flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar pr-1">
+            <table class="w-full table-fixed border-separate border-spacing-1 sm:border-spacing-2 select-none mx-auto" style="height: 100%;">
                 <tbody>
                     {% for y in 1..maxY %}
                     <tr>
@@ -109,37 +108,6 @@
                 </tbody>
             </table>
         </div>
-    </div>
-</div>
-
-{# SECTION DÉDIÉE À L'EXPORT PDF (Corrigée pour éviter la page blanche) #}
-<div id="pdf-export-section" style="display: none; width: 1100px; padding: 30px; background: white;">
-    <div style="text-align: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #000;">
-        <h1 style="margin: 0 0 10px 0; font-size: 28px; font-weight: bold;">{{ devoir.nom_devoir }}</h1>
-        <p style="margin: 5px 0; font-size: 16px;"><strong>Date :</strong> {{ devoir.date_fr }}</p>
-        <p style="margin: 5px 0; font-size: 16px;"><strong>Salle :</strong> {{ salle.nom_salle }}</p>
-    </div>
-    <div style="text-align: center; margin: 20px 0;">
-        <div style="display: inline-block; background: #1e293b; color: white; padding: 10px 40px; font-weight: bold; font-size: 16px; border-radius: 4px;">TABLEAU / BUREAU PROFESSEUR</div>
-    </div>
-    <div style="display: flex; justify-content: center;">
-        <table style="border-collapse: separate; border-spacing: 4px; margin: 0 auto;">
-            <tbody>
-                {% for y in 1..maxY %}
-                <tr>
-                    {% for x in 1..maxX %}
-                        <td id="pdf-cell-{{ y }}-{{ x }}" style="width: 80px; height: 60px; border: 1px solid #94a3b8; background: white; text-align: center; vertical-align: middle; padding: 4px; border-radius: 4px;">
-                            {% if grid[y][x] is defined and grid[y][x].etudiant %}
-                                <span style="display: block; font-weight: bold; word-wrap: break-word; font-size: 10px; color: #0f172a;">{{ grid[y][x].etudiant }}</span>
-                            {% else %}
-                                <span style="color: #cbd5e1; font-size: 10px;">—</span>
-                            {% endif %}
-                        </td>
-                    {% endfor %}
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
     </div>
 </div>
 
@@ -187,7 +155,6 @@
 </style>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script>
 // --- 1. SAUVEGARDE DU BROUILLON ---
 function savePlacement() {
@@ -208,7 +175,7 @@ function savePlacement() {
     alert("Données capturées avec succès ! Ouvre la console (F12) pour voir le JSON.");
 }
 
-// --- 2. EXPORT EN PDF (Adaptation automatique 1 page) ---
+// --- 2. EXPORT EN PDF (Adaptation parfaite 1 page : Blocs réduits) ---
 function exportToPDF() {
     const maxY = {{ maxY }};
     const maxX = {{ maxX }};
@@ -216,33 +183,39 @@ function exportToPDF() {
     const dateDevoir = "{{ devoir.date_fr|escape('js') }}";
     const nomSalle = "{{ salle.nom_salle|escape('js') }}";
 
-    // A. Tailles dynamiques : Si la salle a beaucoup de rangées, on réduit les cases
-    let cellHeight = maxY > 12 ? 30 : (maxY > 8 ? 40 : 50);
-    let cellWidth = maxX > 15 ? 60 : 85;
-    let fontSize = maxY > 12 ? 7 : (maxY > 8 ? 9 : 10);
+    // 1. Tailles ultra-dynamiques (Encore plus petites pour les grands amphis)
+    let cellHeight = maxY > 15 ? 25 : (maxY > 10 ? 35 : 50);
+    let cellWidth  = maxX > 20 ? 45 : (maxX > 12 ? 60 : 85);
+    let fontSize   = (maxY > 15 || maxX > 20) ? 6 : (maxY > 10 || maxX > 12 ? 8 : 10);
 
-    // B. L'ASTUCE ANTI-COUPURE : On calcule la hauteur estimée du tableau.
-    // Une feuille A4 Paysage a un ratio largeur/hauteur d'environ 1.45 (avec les marges).
-    // On force la largeur du conteneur pour obliger html2pdf à dézoomer correctement.
-    let estimatedHeight = 160 + (maxY * (cellHeight + 6)); 
-    let ratioA4 = 1.457; 
-    let containerWidth = Math.max(1100, Math.ceil(estimatedHeight * ratioA4));
+    // 2. Calculer l'espace avec une plus grande marge de sécurité (150px sur les côtés)
+    let requiredWidth = (maxX * (cellWidth + 6)) + 150; 
+    let requiredHeight = (maxY * (cellHeight + 6)) + 250; 
 
-    // 1. On fabrique le design du PDF
+    // 3. Forcer le ratio A4 Paysage (1.414)
+    let finalWidth = requiredWidth;
+    let finalHeight = requiredHeight;
+
+    if (finalWidth / finalHeight > 1.414) {
+        finalHeight = finalWidth / 1.414;
+    } else {
+        finalWidth = finalHeight * 1.414;
+    }
+
+    // 4. Génération du HTML
     let htmlString = `
-    <div style="width: ${containerWidth}px; padding: 20px; background: white; font-family: Arial, sans-serif; box-sizing: border-box; margin: 0 auto;">
-        <div style="text-align: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #000;">
+    <div style="width: ${Math.ceil(finalWidth)}px; height: ${Math.ceil(finalHeight)}px; padding: 40px; background: white; font-family: Arial, sans-serif; box-sizing: border-box; display: flex; flex-direction: column; align-items: center;">
+        <div style="text-align: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #000; width: 100%;">
             <h1 style="margin: 0 0 10px 0; font-size: 28px;">${nomDevoir}</h1>
             <p style="margin: 5px 0; font-size: 16px;"><strong>Date :</strong> ${dateDevoir} &nbsp;|&nbsp; <strong>Salle :</strong> ${nomSalle}</p>
         </div>
-        <div style="text-align: center; margin-bottom: 20px;">
+        <div style="text-align: center; margin-bottom: 20px; width: 100%;">
             <span style="background: #1e293b; color: white; padding: 10px 40px; font-weight: bold; font-size: 16px; border-radius: 4px;">TABLEAU / BUREAU PROFESSEUR</span>
         </div>
         <table style="border-collapse: separate; border-spacing: 4px; margin: 0 auto;">
             <tbody>
     `;
 
-    // 2. Boucle de génération des cases
     for (let y = 1; y <= maxY; y++) {
         htmlString += '<tr>';
         for (let x = 1; x <= maxX; x++) {
@@ -256,9 +229,10 @@ function exportToPDF() {
                 }
             }
 
-            htmlString += `<td style="width: ${cellWidth}px; height: ${cellHeight}px; border: 1px solid #94a3b8; text-align: center; vertical-align: middle; border-radius: 4px; padding: 2px; overflow: hidden;">`;
+            // Blocs plus stricts (overflow hidden et padding réduit)
+            htmlString += `<td style="width: ${cellWidth}px; height: ${cellHeight}px; border: 1px solid #94a3b8; text-align: center; vertical-align: middle; border-radius: 4px; padding: 1px; overflow: hidden; box-sizing: border-box;">`;
             if (studentName !== '') {
-                htmlString += `<span style="font-weight: bold; font-size: ${fontSize}px; color: #000; display: block; line-height: 1.1;">${studentName}</span>`;
+                htmlString += `<span style="font-weight: bold; font-size: ${fontSize}px; color: #000; display: flex; align-items: center; justify-content: center; height: 100%; width: 100%; line-height: 1.1;">${studentName}</span>`;
             } else {
                 htmlString += `<span style="color: #cbd5e1; font-size: ${fontSize}px;">—</span>`;
             }
@@ -273,16 +247,14 @@ function exportToPDF() {
     </div>
     `;
 
-    // 3. Paramètres PDF
     const opt = {
-        margin:       10, // Marge de 10mm
+        margin:       0, 
         filename:     'plan_salle_' + nomDevoir.replace(/\s+/g, '_') + '.pdf',
         image:        { type: 'jpeg', quality: 1 },
         html2canvas:  { scale: 2 }, 
         jsPDF:        { orientation: 'landscape', unit: 'mm', format: 'a4' }
     };
 
-    // 4. Génération
     html2pdf().set(opt).from(htmlString).save();
 }
 
@@ -386,4 +358,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 </script>
+
+<script "src=assets/placement.js"></script>
 {% endblock %}
