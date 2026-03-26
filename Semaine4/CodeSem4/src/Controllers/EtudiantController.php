@@ -30,7 +30,6 @@ class EtudiantController
         $error = $_GET['error'] ?? null;
         $success = $_GET['success'] ?? null;
 
-        // --- 1. GESTION DES ACTIONS POST ---
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             $action = $_POST['action'];
 
@@ -49,7 +48,24 @@ class EtudiantController
                 }
             }
 
-            // Ajouter un étudiant
+            if ($action === 'modifier_groupe') {
+                $id_groupe = (int) $_POST['id_groupe'];
+                $nom_groupe = trim($_POST['nom_groupe'] ?? '');
+
+                if ($id_groupe > 0 && !empty($nom_groupe)) {
+                    $stmtCheck = $this->pdo->prepare("SELECT COUNT(*) FROM groupe WHERE nom_groupe = ? AND id_promo = ? AND id_groupe != ?");
+                    $stmtCheck->execute([$nom_groupe, $id_promo, $id_groupe]);
+
+                    if ($stmtCheck->fetchColumn() > 0) {
+                        header("Location: index.php?page=voir_groupes&id=$id_promo&error=" . urlencode("Ce nom de groupe existe déjà."));
+                    } else {
+                        $this->pdo->prepare("UPDATE groupe SET nom_groupe = ? WHERE id_groupe = ?")->execute([$nom_groupe, $id_groupe]);
+                        header("Location: index.php?page=voir_groupes&id=$id_promo&success=" . urlencode("Nom du groupe mis à jour !"));
+                    }
+                    exit;
+                }
+            }
+
             if ($action === 'ajouter_etudiant') {
                 $nom = trim($_POST['nom'] ?? '');
                 $prenom = trim($_POST['prenom'] ?? '');
@@ -64,7 +80,6 @@ class EtudiantController
                 }
             }
 
-            // Modifier un étudiant
             if ($action === 'modifier_etudiant') {
                 $id_etu = (int) $_POST['id_etudiant'];
                 $nom = trim($_POST['nom'] ?? '');
@@ -80,7 +95,6 @@ class EtudiantController
                 }
             }
 
-            // Sauvegarder les déplacements (Drag & Drop)
             if ($action === 'sauvegarder_deplacements') {
                 $mouvements = json_decode($_POST['mouvements'], true);
                 if (is_array($mouvements)) {
@@ -93,7 +107,6 @@ class EtudiantController
                 }
             }
 
-            // Import CSV
             if ($action === 'importer_csv' && isset($_FILES['file_csv'])) {
                 $file = $_FILES['file_csv']['tmp_name'];
                 if ($_FILES['file_csv']['size'] > 0) {
@@ -132,7 +145,6 @@ class EtudiantController
             }
         }
 
-        // --- 2. GESTION DES SUPPRESSIONS GET ---
         if (isset($_GET['action'])) {
             if ($_GET['action'] === 'supprimer_etudiant' && isset($_GET['id_etudiant'])) {
                 $this->pdo->prepare("DELETE FROM etudiant WHERE id_etudiant = ?")->execute([(int) $_GET['id_etudiant']]);
@@ -148,7 +160,6 @@ class EtudiantController
             }
         }
 
-        // --- 3. AFFICHAGE ---
         $promo = $promotionDAO->getById($id_promo);
         if (!$promo) {
             header('Location: index.php?page=promotions');

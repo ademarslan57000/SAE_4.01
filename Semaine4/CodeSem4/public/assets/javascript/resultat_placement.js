@@ -231,30 +231,6 @@ document.addEventListener("DOMContentLoaded", () => {
 function preparerSauvegarde() {
   let placements = [];
 
-  document.querySelectorAll(".case-etudiant").forEach((caseHtml) => {
-    let idEtudiant = caseHtml.getAttribute("data-id-etudiant");
-    let idSiege = caseHtml.getAttribute("data-id-siege");
-
-    if (idEtudiant && idSiege && idEtudiant !== "null" && idEtudiant !== "") {
-      placements.push({
-        id_etudiant: parseInt(idEtudiant),
-        id_siege: parseInt(idSiege),
-      });
-    }
-  });
-
-  if (placements.length === 0) {
-    alert("Erreur : Aucun étudiant n'a été placé !");
-    return;
-  }
-
-  document.getElementById("placements_json").value = JSON.stringify(placements);
-
-  document.getElementById("form-sauvegarde").submit();
-}
-function preparerSauvegarde() {
-  let placements = [];
-
   document.querySelectorAll("td.drop-zone").forEach((td) => {
     let idSiege = td.getAttribute("data-id-siege");
     let studentCard = td.querySelector(".case-etudiant");

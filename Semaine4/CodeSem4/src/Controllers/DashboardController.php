@@ -16,13 +16,9 @@ class DashboardController
         $this->twig = $twig;
         $this->baseUrl = $baseUrl;
     }
-
-    // --- PAGE D'ACCUEIL DU TABLEAU DE BORD ---
     public function index($user)
     {
         $prof_id = $_SESSION['prof_id'] ?? 0;
-
-        // 1. Récupération des 5 prochaines activités du professeur 
         $stmtAct = $this->pdo->prepare("
                         SELECT 
                                 d.nom_devoir as titre, 
@@ -42,14 +38,11 @@ class DashboardController
                 ");
         $stmtAct->execute(['prof_id' => $prof_id]);
         $activites = $stmtAct->fetchAll(PDO::FETCH_ASSOC);
-
-        // 2. Calcul des statistiques globales pour les compteurs 
         $nb_enseignants = $this->pdo->query("SELECT COUNT(*) FROM enseignant")->fetchColumn();
         $nb_salles = $this->pdo->query("SELECT COUNT(*) FROM salle")->fetchColumn();
         $nb_promotions = $this->pdo->query("SELECT COUNT(*) FROM promotion")->fetchColumn();
         $nb_etudiants = $this->pdo->query("SELECT COUNT(*) FROM etudiant")->fetchColumn();
 
-        // 3. Affichage via Twig 
         echo $this->twig->render('pages/dashboard.html.twig', [
             'title' => 'Tableau de bord',
             'stats' => [
@@ -64,8 +57,6 @@ class DashboardController
             'current_page' => 'dashboard',
         ]);
     }
-
-    // --- API POUR RÉCUPÉRER LES ACTIVITÉS (JSON) ---
     public function apiActivites()
     {
         $prof_id = $_SESSION['prof_id'] ?? 0;

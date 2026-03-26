@@ -1,11 +1,11 @@
 const typeColors = {
-  0: "#D1D5DB", // Couloir (vide)
-  1: "#4CAF50", // Normal
-  3: "#FF9800", // PMR
-  4: "#9B59B6", // Tiers Temps
+  0: "#D1D5DB",
+  1: "#4CAF50",
+  3: "#FF9800",
+  4: "#9B59B6",
 };
 
-let selectedTool = 1; // Outil sélectionné par défaut (normal)
+let selectedTool = 1;
 const existingSieges = Array.isArray(globalThis.sieges)
   ? globalThis.sieges
   : [];
@@ -16,10 +16,8 @@ function showGridArea() {
   document.getElementById("saveButton").style.display = "block";
 }
 
-// Gestionnaire pour les boutons d'outils
 document.querySelectorAll(".tool-btn").forEach((btn) => {
   btn.addEventListener("click", function () {
-    // Retirer la classe active de tous les boutons
     document.querySelectorAll(".tool-btn").forEach((b) => {
       b.classList.remove("active");
       b.classList.remove(
@@ -170,18 +168,15 @@ function generateGrid(rangs, cols) {
         "grid-cell bg-white border-2 border-slate-200 rounded-xl p-2 text-center h-24 w-40 shadow-sm relative transition-all cursor-pointer";
       td.dataset.x = x;
       td.dataset.y = y;
-      // Coordonnées
       const coordSpan = document.createElement("span");
       coordSpan.className =
         "absolute top-1 left-2 text-[10px] font-bold text-slate-400";
       coordSpan.textContent = `R${y + 1} - P${x + 1}`;
       td.appendChild(coordSpan);
-      // Zone de contenu
       const contentArea = document.createElement("div");
       contentArea.className =
         "content-area w-full h-full flex items-center justify-center mt-3";
 
-      // Représentation du siège
       const seatDiv = document.createElement("div");
       seatDiv.className =
         "text-slate-700 text-xs font-bold p-2 rounded shadow-sm w-full flex items-center justify-center";

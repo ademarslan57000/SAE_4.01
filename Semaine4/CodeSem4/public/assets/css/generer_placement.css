@@ -1,15 +1,10 @@
-/* ==========================================================================
-   STYLES POUR L'IMPRESSION (Ctrl+P ou Bouton Imprimer)
-   ========================================================================== */
+
 @media print {
-  /* 1. On cache le menu de gauche, l'en-tête en haut, et tout ce qui a la classe .no-print */
   aside,
   header,
   .no-print {
     display: none !important;
   }
-
-  /* 2. On met le fond de la page tout en blanc (pour économiser l'encre) et on enlève les marges */
   body,
   main,
   html {
@@ -19,14 +14,10 @@
     height: auto !important;
     overflow: visible !important;
   }
-
-  /* 3. On force l'imprimante à se mettre en mode "Paysage" avec une petite marge */
   @page {
     size: landscape;
     margin: 10mm;
   }
-
-  /* 4. On étire le plan pour qu'il prenne toute la feuille */
   .print-area {
     position: absolute;
     top: 0;
@@ -39,13 +30,9 @@
     padding: 0 !important;
     background: white !important;
   }
-
-  /* 5. On enlève les barres de défilement (scroll) pour que tout s'imprime d'un coup */
   .custom-scrollbar {
     overflow: visible !important;
   }
-
-  /* 6. On s'assure que les couleurs des badges s'impriment (certains navigateurs les enlèvent par défaut) */
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;

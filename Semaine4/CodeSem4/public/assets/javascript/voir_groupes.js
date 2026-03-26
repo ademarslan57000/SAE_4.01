@@ -2,10 +2,6 @@ document.addEventListener("DOMContentLoaded", () => {
   let draggedCard = null;
   let sourceZone = null;
 
-  // ==========================================
-  // PARTE 1 : DRAG & DROP (Local uniquement)
-  // ==========================================
-
   const cards = document.querySelectorAll(".student-card");
   cards.forEach((card) => {
     card.addEventListener("dragstart", handleDragStart);
@@ -93,10 +89,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 });
-
-// ==========================================
-// PARTE 2 : GESTION DES SAUVEGARDES GLOBALES
-// ==========================================
 function submitDisplacements() {
   let mouvements = [];
 
@@ -115,9 +107,6 @@ function submitDisplacements() {
   document.getElementById("save-form").submit();
 }
 
-// ==========================================
-// PARTE 3 : FENÊTRES MODALES (Ouverture/Fermeture)
-// ==========================================
 
 function openAddGroupModal() {
   const modal = document.getElementById("add-group-modal");
@@ -219,9 +208,35 @@ function closeImportModal() {
   document.getElementById("import-modal").classList.remove("flex");
 }
 
-// ==========================================
-// PARTE 5 : RACCOURCI CLAVIER (ESCAPE)
-// ==========================================
+function toggleEditGroup(id, isEditing) {
+  document
+    .getElementById("view_nom_groupe_" + id)
+    .classList.toggle("hidden", isEditing);
+  document
+    .getElementById("view_count_groupe_" + id)
+    .classList.toggle("hidden", isEditing);
+
+  const inputNom = document.getElementById("edit_nom_groupe_" + id);
+  inputNom.classList.toggle("hidden", !isEditing);
+
+  const btnView = document.getElementById("btn_view_groupe_" + id);
+  const btnEdit = document.getElementById("btn_edit_groupe_" + id);
+
+  btnView.classList.toggle("hidden", isEditing);
+  btnView.classList.toggle("flex", !isEditing);
+
+  btnEdit.classList.toggle("hidden", !isEditing);
+  btnEdit.classList.toggle("flex", isEditing);
+
+  if (isEditing) {
+    inputNom.focus();
+    const val = inputNom.value;
+    inputNom.value = "";
+    inputNom.value = val;
+  } else {
+    inputNom.value = inputNom.defaultValue;
+  }
+}
 
 document.addEventListener("keydown", function (e) {
   if (e.key === "Escape") {
@@ -230,5 +245,13 @@ document.addEventListener("keydown", function (e) {
     closeEditStudentModal();
     closeDeleteModal();
     closeImportModal();
+
+    const openEdits = document.querySelectorAll(
+      '[id^="btn_edit_groupe_"]:not(.hidden)',
+    );
+    openEdits.forEach(function (editDiv) {
+      const id = editDiv.id.replace("btn_edit_groupe_", "");
+      toggleEditGroup(id, false);
+    });
   }
 });

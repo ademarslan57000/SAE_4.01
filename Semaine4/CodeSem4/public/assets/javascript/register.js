@@ -5,18 +5,16 @@ document.addEventListener("DOMContentLoaded", function () {
   const strengthBar = document.getElementById("password-strength-bar");
   const strengthText = document.getElementById("password-strength-text");
 
-  // Vérification de la force du mot de passe
   if (passwordInput) {
     passwordInput.addEventListener("input", function () {
       const val = passwordInput.value;
       let result = 0;
 
-      // Critères de force
-      if (val.length > 5) result += 1; // Longueur minimale
-      if (val.length > 8) result += 1; // Bonne longueur
-      if (/[a-z]/.test(val) && /[A-Z]/.test(val)) result += 1; // Majuscules et minuscules
-      if (/\d/.test(val)) result += 1; // Chiffres
-      if (/[^a-zA-Z0-9]/.test(val)) result += 1; // Caractères spéciaux
+      if (val.length > 5) result += 1;
+      if (val.length > 8) result += 1;
+      if (/[a-z]/.test(val) && /[A-Z]/.test(val)) result += 1;
+      if (/\d/.test(val)) result += 1;
+      if (/[^a-zA-Z0-9]/.test(val)) result += 1;
 
       const baseClass = "h-1.5 rounded-full transition-all duration-300 ";
 

@@ -344,7 +344,6 @@ class AdminController
             'current_page' => 'salles'
         ]);
     }
-
     public function configSalle($user)
     {
         $salleDAO = new \SalleDAO($this->pdo);

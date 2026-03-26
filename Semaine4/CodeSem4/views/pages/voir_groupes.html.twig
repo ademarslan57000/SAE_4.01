@@ -48,20 +48,40 @@
     {% for groupe in groupes %}
         <div class="min-w-[320px] w-[320px] bg-slate-50/70 border border-slate-200 rounded-2xl flex flex-col h-[75vh] shadow-sm snap-start relative">
             
+            <form id="form_edit_groupe_{{ groupe.getIdGroupe() }}" method="POST" action="index.php?page=voir_groupes&id={{ promo.getIdPromo() }}">
+                <input type="hidden" name="action" value="modifier_groupe">
+                <input type="hidden" name="id_groupe" value="{{ groupe.getIdGroupe() }}">
+            </form>
+
             <div class="p-4 border-b border-slate-200 bg-white rounded-t-2xl flex justify-between items-center shadow-sm z-10 shrink-0">
-                <div class="flex items-center gap-2">
-                    <h3 class="font-bold text-slate-800 text-lg truncate">{{ groupe.getNomGroupe() }}</h3>
-                    <span class="bg-indigo-50 text-indigo-600 text-xs font-bold px-2 py-1 rounded-lg border border-indigo-100">
+                <div class="flex items-center gap-2 flex-1 min-w-0 pr-2">
+                    <h3 id="view_nom_groupe_{{ groupe.getIdGroupe() }}" class="font-bold text-slate-800 text-lg truncate">{{ groupe.getNomGroupe() }}</h3>
+                    <span id="view_count_groupe_{{ groupe.getIdGroupe() }}" class="bg-indigo-50 text-indigo-600 text-xs font-bold px-2 py-1 rounded-lg border border-indigo-100 shrink-0">
                         <span class="student-count">{{ etudiantsParGroupe[groupe.getIdGroupe()]|length }}</span> <i class="fa-solid fa-user text-[10px]"></i>
                     </span>
+
+                    <input form="form_edit_groupe_{{ groupe.getIdGroupe() }}" type="text" name="nom_groupe" id="edit_nom_groupe_{{ groupe.getIdGroupe() }}" value="{{ groupe.getNomGroupe() }}" required class="hidden w-full max-w-[160px] px-2 py-1 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none text-sm font-bold text-slate-800">
                 </div>
                 
-                <button type="button" 
-                        onclick="openDeleteModal('index.php?page=voir_groupes&id={{ promo.getIdPromo() }}&action=supprimer_groupe&id_groupe={{ groupe.getIdGroupe() }}', 'le groupe {{ groupe.getNomGroupe()|escape('js') }}')" 
-                        class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-red-500 text-slate-500 hover:text-white flex items-center justify-center transition-all" 
-                        title="Supprimer">
-                    <i class="fa-solid fa-trash text-sm"></i>
-                </button>
+                <div class="flex items-center gap-1 shrink-0">
+                    <div id="btn_view_groupe_{{ groupe.getIdGroupe() }}" class="flex gap-1">
+                        <button type="button" onclick="toggleEditGroup({{ groupe.getIdGroupe() }}, true)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-[#0ea5e9] text-slate-500 hover:text-white flex items-center justify-center transition-all" title="Modifier le nom">
+                            <i class="fa-solid fa-pen text-sm"></i>
+                        </button>
+                        <button type="button" onclick="openDeleteModal('index.php?page=voir_groupes&id={{ promo.getIdPromo() }}&action=supprimer_groupe&id_groupe={{ groupe.getIdGroupe() }}', 'le groupe {{ groupe.getNomGroupe()|escape('js') }}')" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-red-500 text-slate-500 hover:text-white flex items-center justify-center transition-all" title="Supprimer">
+                            <i class="fa-solid fa-trash text-sm"></i>
+                        </button>
+                    </div>
+
+                    <div id="btn_edit_groupe_{{ groupe.getIdGroupe() }}" class="hidden gap-1">
+                        <button form="form_edit_groupe_{{ groupe.getIdGroupe() }}" type="submit" class="w-8 h-8 rounded-lg bg-green-100 hover:bg-green-500 text-green-600 hover:text-white flex items-center justify-center transition-all" title="Enregistrer">
+                            <i class="fa-solid fa-check text-sm"></i>
+                        </button>
+                        <button type="button" onclick="toggleEditGroup({{ groupe.getIdGroupe() }}, false)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-500 text-slate-500 hover:text-white flex items-center justify-center transition-all" title="Annuler">
+                            <i class="fa-solid fa-xmark text-sm"></i>
+                        </button>
+                    </div>
+                </div>
             </div>
 
             <div class="p-3 overflow-y-auto flex-1 space-y-2 custom-scrollbar drop-zone" data-id-groupe="{{ groupe.getIdGroupe() }}">

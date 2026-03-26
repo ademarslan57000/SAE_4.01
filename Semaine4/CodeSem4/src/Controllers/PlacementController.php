@@ -14,8 +14,6 @@ class PlacementController
         $this->pdo = $pdo;
         $this->twig = $twig;
     }
-
-    // --- ÉTAPE 1 : Formulaire de création du devoir ---
     public function placement($user)
     {
         $error = null;
@@ -43,9 +41,6 @@ class PlacementController
             if (!empty($date_devoir)) {
                 $jour_semaine = (int) date('N', strtotime($date_devoir));
             }
-
-            // 🌟 VERROU 1 : ANTI-DOUBLON STRICT
-            // On bloque uniquement si c'est EXACTEMENT le même devoir (nom, date, heure) pour ce prof.
             $stmtCheck = $this->pdo->prepare("SELECT COUNT(*) FROM devoir WHERE nom_devoir = :nom AND date_devoir = :date AND heure_devoir = :heure AND id_ens = :id_ens");
             $stmtCheck->execute([
                 'nom' => $nom_devoir,
@@ -55,35 +50,27 @@ class PlacementController
             ]);
             $est_un_doublon = $stmtCheck->fetchColumn() > 0;
 
-            // --- VÉRIFICATIONS ---
-            // 1. Intégrité des données
             if (empty($nom_devoir) || empty($date_devoir) || empty($heure_devoir) || empty($duree_devoir)) {
                 $error = "Veuillez remplir tous les champs obligatoires.";
             } elseif (mb_strlen($nom_devoir) > 100) {
                 $error = "Le nom de l'examen est trop long (100 caractères max).";
             } elseif ($est_un_doublon) {
                 $error = "Doublon : L'examen '$nom_devoir' existe déjà à cette heure exacte.";
-
-                // 2. Validité de la date (Calendrier)
             } elseif ($date_devoir < $aujourdhui) {
                 $error = "La date de l'examen est déjà passée.";
             } elseif ($jour_semaine === 7) {
                 $error = "L'IUT est fermé le dimanche.";
-
-                // 3. Respect des horaires d'ouverture de l'IUT
             } elseif ($heure_devoir < '08:00' || $heure_fin_estimee > '18:00') {
                 $error = "L'IUT est ouverte de 08:00 à 18:00 (Fin estimée : $heure_fin_estimee).";
             } elseif ($jour_semaine === 6 && $heure_fin_estimee > '12:00') {
                 $error = "Le samedi, l'IUT ferme à 12:00 (Fin estimée : $heure_fin_estimee).";
 
-                // 4. Règlement des études (Pédagogie)
             } elseif ($duree_secondes <= 0) {
                 $error = "La durée de l'examen ne peut pas être de 0 minute.";
             } elseif ($duree_secondes > (4 * 3600)) {
                 $error = "Durée excessive : un examen ne peut pas dépasser 4h00 (Règlement des études).";
             } else {
                 try {
-                    // --- INSERTION ---
                     $stmt = $this->pdo->prepare("INSERT INTO devoir (nom_devoir, date_devoir, heure_devoir, duree_devoir, id_ens) VALUES (:nom, :date, :heure, :duree, :id_ens)");
                     $stmt->execute([
                         'nom' => $nom_devoir,
@@ -102,8 +89,6 @@ class PlacementController
                 }
             }
         }
-
-        // --- AFFICHAGE DU FORMULAIRE ---
         echo $this->twig->render('pages/placement.html.twig', [
             'title' => 'Nouveau Placement',
             'user' => $user,
@@ -114,11 +99,8 @@ class PlacementController
             'val_duree' => $duree_devoir ?? '02:00'
         ]);
     }
-
-    // --- ÉTAPE 2 : Sélection Promo / Groupe / Salle ---
     public function nouveauPlacement($user)
     {
-        // On récupère l'erreur depuis l'URL si on a été redirigé
         $error = $_GET['error'] ?? null;
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -135,21 +117,16 @@ class PlacementController
                 $id_groupe = trim((string) $groupes_post);
             }
 
-            // 1. Récupérer les informations de l'examen qu'on souhaite placer
             $stmtDevoir = $this->pdo->prepare("SELECT date_devoir, heure_devoir, duree_devoir FROM devoir WHERE id_devoir = ?");
             $stmtDevoir->execute([$id_devoir]);
             $leDevoir = $stmtDevoir->fetch(PDO::FETCH_ASSOC);
 
             if ($leDevoir) {
-                // Calcul des heures exactes de début et de fin
                 $start_A = $leDevoir['heure_devoir'];
                 $duree_secondes = strtotime($leDevoir['duree_devoir']) - strtotime('TODAY');
                 $end_A = date('H:i:s', strtotime($start_A) + $duree_secondes);
                 $date_A = $leDevoir['date_devoir'];
-
-                // 🌟 VERROU 2 : DÉTECTION DE COLLISION
                 try {
-                    // On ajoute id_ens dans le SELECT pour savoir à qui appartient l'examen !
                     $sqlCollision = "
                         SELECT nom_devoir, heure_devoir, duree_devoir, id_ens 
                         FROM devoir 
@@ -171,22 +148,16 @@ class PlacementController
                     $collision = $stmtCol->fetch(PDO::FETCH_ASSOC);
 
                     if ($collision) {
-                        // COLLISION DÉTECTÉE !
                         $heure_fin_collision = date('H:i', strtotime($collision['heure_devoir']) + (strtotime($collision['duree_devoir']) - strtotime('TODAY')));
-
-                        // On personnalise le message selon le propriétaire de l'examen
                         if ($collision['id_ens'] == $_SESSION['prof_id']) {
                             $msgError = "Vous avez déjà réservé cette salle pour votre examen '{$collision['nom_devoir']}' de " . date('H:i', strtotime($collision['heure_devoir'])) . " à {$heure_fin_collision}.";
                         } else {
                             $msgError = "Impossible : Cette salle est déjà réservée par un autre enseignant pour l'examen '{$collision['nom_devoir']}' de " . date('H:i', strtotime($collision['heure_devoir'])) . " à {$heure_fin_collision}.";
                         }
-
-                        // On redirige sur la même page (Étape 2) en gardant l'examen présélectionné et en affichant l'erreur
                         header("Location: index.php?page=nouveau_placement&id_devoir=$id_devoir&error=" . urlencode($msgError));
                         exit;
 
                     } else {
-                        // AUCUNE COLLISION, LA SALLE EST LIBRE !
                         $this->pdo->prepare("UPDATE devoir SET id_salle = ? WHERE id_devoir = ?")->execute([$id_salle, $id_devoir]);
                         header("Location: index.php?page=generer_placement&devoir=$id_devoir&promo=$id_promo&groupe=$id_groupe&salle=$id_salle");
                         exit;
@@ -197,8 +168,6 @@ class PlacementController
                 }
             }
         }
-
-        // Chargement classique des listes pour le formulaire
         $promotions = $this->pdo->query("SELECT p.*, COUNT(e.id_etudiant) as nb_etudiants FROM promotion p LEFT JOIN groupe g ON p.id_promo = g.id_promo LEFT JOIN etudiant e ON g.id_groupe = e.id_groupe GROUP BY p.id_promo")->fetchAll(PDO::FETCH_ASSOC);
         $devoirs = $this->pdo->query("SELECT * FROM devoir ORDER BY id_devoir DESC")->fetchAll(PDO::FETCH_ASSOC);
         $groupes = $this->pdo->query("SELECT g.*, COUNT(e.id_etudiant) as nb_etudiants FROM groupe g LEFT JOIN etudiant e ON g.id_groupe = e.id_groupe GROUP BY g.id_groupe")->fetchAll(PDO::FETCH_ASSOC);
@@ -244,15 +213,11 @@ class PlacementController
         }
 
         $session_key = "placement_cache_{$id_devoir}_{$id_promo}_{$id_groupe_str}_{$id_salle}";
-
-        // --- ACTION 1 : RE-MÉLANGER (Bouton Actualiser) ---
         if (isset($_GET['reshuffle']) && $_GET['reshuffle'] == '1') {
             unset($_SESSION[$session_key]);
             header("Location: index.php?page=generer_placement&devoir=$id_devoir&promo=$id_promo&groupe=$id_groupe_str&salle=$id_salle");
             exit;
         }
-
-        // --- ACTION 2 : SAUVEGARDER LE PLAN FINAL EN BDD ---
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['placements_json'])) {
             $placements = json_decode($_POST['placements_json'], true);
 
@@ -281,8 +246,6 @@ class PlacementController
                 }
             }
         }
-
-        // --- RÉCUPÉRATION DES INFOS DEVOIR ET SALLE ---
         $stmtDev = $this->pdo->prepare("SELECT id_devoir, nom_devoir, DATE_FORMAT(date_devoir, '%d/%m/%Y') as date_fr FROM devoir WHERE id_devoir = :id");
         $stmtDev->execute(['id' => $id_devoir]);
         $devoir = $stmtDev->fetch(PDO::FETCH_ASSOC);
@@ -426,6 +389,49 @@ class PlacementController
             shuffle($etudiants);
             $warnings = [];
 
+            $etudiantsPMR = [];
+            $etudiantsTiersTemps = [];
+            $etudiantsStandards = [];
+
+            foreach ($etudiants as $etu) {
+                if ((int) $etu['mob_reduite'] === 1) {
+                    $etudiantsPMR[] = $etu;
+                } elseif ((int) $etu['tiers_temps'] === 1) {
+                    $etudiantsTiersTemps[] = $etu;
+                } else {
+                    $etudiantsStandards[] = $etu;
+                }
+            }
+
+            if (count($etudiantsPMR) > count($siegesPMR)) {
+                header("Location: index.php?page=nouveau_placement&id_devoir=" . $id_devoir . "&error=" . urlencode("Nombre de places PMR insuffisant pour les étudiants PMR."));
+                exit();
+            }
+
+            if (count($etudiantsTiersTemps) > count($siegesTiersTemps)) {
+                header("Location: index.php?page=nouveau_placement&id_devoir=" . $id_devoir . "&error=" . urlencode("Nombre de places Tiers Temps insuffisant pour les étudiants concernés."));
+                exit();
+            }
+
+            $buildLabel = function ($etu) {
+                $label = $etu['prenom_etudiant'] . " " . $etu['nom_etudiant'];
+                if ((int) $etu['mob_reduite'] === 1)
+                    return "🦽(PMR) " . $label;
+                if ((int) $etu['tiers_temps'] === 1)
+                    return "⏱️(TT) " . $label;
+                return $label;
+            };
+
+            $assignFixedSeat = function ($etu, $siege) use (&$grid, $buildLabel) {
+                $x = (int) $siege['coord_x'] + 1;
+                $y = (int) $siege['coord_y'] + 1;
+                $grid[$y][$x]['etudiant'] = $buildLabel($etu);
+                $grid[$y][$x]['id_etudiant'] = $etu['id_etudiant'];
+                $grid[$y][$x]['id_siege'] = $siege['id_siege'];
+                $grid[$y][$x]['est_pmr'] = ((int) $etu['mob_reduite'] === 1);
+                $grid[$y][$x]['est_tiers_temps'] = ((int) $etu['tiers_temps'] === 1);
+            };
+
             $isAmphi = stripos($salle['nom_salle'] ?? '', 'amphi') !== false;
 
             if ($isAmphi) {
@@ -464,32 +470,55 @@ class PlacementController
 
                 $orderedSeats = array_merge($primarySeats, $secondarySeats);
 
-                foreach ($etudiants as $index => $etu) {
-                    if (!isset($orderedSeats[$index])) {
+                $orderedPMR = array_values(array_filter($orderedSeats, function ($s) {
+                    return (int) $s['type_siege'] === 3;
+                }));
+                $orderedTiers = array_values(array_filter($orderedSeats, function ($s) {
+                    return (int) $s['type_siege'] === 4;
+                }));
+
+                foreach ($etudiantsPMR as $index => $etu) {
+                    $assignFixedSeat($etu, $orderedPMR[$index]);
+                }
+
+                foreach ($etudiantsTiersTemps as $index => $etu) {
+                    $assignFixedSeat($etu, $orderedTiers[$index]);
+                }
+
+                $usedSeatIds = [];
+                foreach ($orderedPMR as $idx => $siege) {
+                    if ($idx < count($etudiantsPMR)) {
+                        $usedSeatIds[(int) $siege['id_siege']] = true;
+                    }
+                }
+                foreach ($orderedTiers as $idx => $siege) {
+                    if ($idx < count($etudiantsTiersTemps)) {
+                        $usedSeatIds[(int) $siege['id_siege']] = true;
+                    }
+                }
+
+                $restantEtudiants = $etudiantsStandards;
+                $orderedRemainingSeats = [];
+                foreach ($orderedSeats as $siege) {
+                    if (!isset($usedSeatIds[(int) $siege['id_siege']])) {
+                        $orderedRemainingSeats[] = $siege;
+                    }
+                }
+
+                foreach ($restantEtudiants as $index => $etu) {
+                    if (!isset($orderedRemainingSeats[$index])) {
                         break;
                     }
 
-                    $siege = $orderedSeats[$index];
-                    $x = $siege['coord_x'] + 1;
-                    $y = $siege['coord_y'] + 1;
+                    $siege = $orderedRemainingSeats[$index];
+                    $assignFixedSeat($etu, $siege);
 
-                    $label = $etu['prenom_etudiant'] . " " . $etu['nom_etudiant'];
-                    if ($etu['tiers_temps'] == 1)
-                        $label = "⏱️(TT) " . $label;
-                    elseif ($etu['mob_reduite'] == 1)
-                        $label = "🦽(PMR) " . $label;
-
-                    if (!($etu['tiers_temps'] == 1) && $siege['type_siege'] == 4) {
+                    $label = $buildLabel($etu);
+                    if ((int) $siege['type_siege'] === 4) {
                         $warnings[] = "L'étudiant $label a été placé sur une place Tiers Temps.";
-                    } elseif (!($etu['mob_reduite'] == 1) && $siege['type_siege'] == 3) {
+                    } elseif ((int) $siege['type_siege'] === 3) {
                         $warnings[] = "L'étudiant $label a été placé sur une place PMR.";
                     }
-
-                    $grid[$y][$x]['etudiant'] = $label;
-                    $grid[$y][$x]['id_etudiant'] = $etu['id_etudiant'];
-                    $grid[$y][$x]['id_siege'] = $siege['id_siege'];
-                    $grid[$y][$x]['est_pmr'] = ($etu['mob_reduite'] == 1);
-                    $grid[$y][$x]['est_tiers_temps'] = ($etu['tiers_temps'] == 1);
                 }
             } else {
                 $availableSeats = array_values($tousLesSieges);
@@ -510,7 +539,64 @@ class PlacementController
                     return $neighbors;
                 };
 
-                foreach ($etudiants as $etu) {
+                $reserveSeatForStudent = function ($etu, $candidateSeats) use (&$availableSeats, &$occupiedByRow, $assignFixedSeat) {
+                    if (empty($candidateSeats)) {
+                        return;
+                    }
+
+                    $selectedId = (int) $candidateSeats[0]['id_siege'];
+                    $selectedSeat = null;
+                    $selectedIndex = null;
+
+                    foreach ($availableSeats as $index => $seat) {
+                        if ((int) $seat['id_siege'] === $selectedId) {
+                            $selectedSeat = $seat;
+                            $selectedIndex = $index;
+                            break;
+                        }
+                    }
+
+                    if ($selectedSeat === null) {
+                        return;
+                    }
+
+                    array_splice($availableSeats, $selectedIndex, 1);
+
+                    $coordX = (int) $selectedSeat['coord_x'];
+                    $coordY = (int) $selectedSeat['coord_y'];
+                    if (!isset($occupiedByRow[$coordY])) {
+                        $occupiedByRow[$coordY] = [];
+                    }
+                    $occupiedByRow[$coordY][$coordX] = true;
+
+                    $assignFixedSeat($etu, $selectedSeat);
+                };
+
+                $sortFrontRows = function ($a, $b) {
+                    if ((int) $a['coord_y'] === (int) $b['coord_y']) {
+                        return (int) $a['coord_x'] <=> (int) $b['coord_x'];
+                    }
+                    return (int) $a['coord_y'] <=> (int) $b['coord_y'];
+                };
+
+                $orderedPMRSeats = $siegesPMR;
+                $orderedTiersSeats = $siegesTiersTemps;
+                usort($orderedPMRSeats, $sortFrontRows);
+                usort($orderedTiersSeats, $sortFrontRows);
+
+                foreach ($etudiantsPMR as $index => $etu) {
+                    $reserveSeatForStudent($etu, [
+                        $orderedPMRSeats[$index]
+                    ]);
+                }
+
+                foreach ($etudiantsTiersTemps as $index => $etu) {
+                    $reserveSeatForStudent($etu, [
+                        $orderedTiersSeats[$index]
+                    ]);
+                }
+
+                foreach ($etudiantsStandards as $etu) {
                     if (empty($availableSeats)) {
                         break;
                     }
@@ -523,19 +609,10 @@ class PlacementController
                         $cy = (int) $candidate['coord_y'];
                         $neighbors = $countNeighbors($cx, $cy, $occupiedByRow);
 
-                        // Priorité forte: éviter les voisins sur la même rangée.
                         $adjacencyPenalty = $neighbors * 1000;
-                        // Priorité secondaire: remplir les rangs de devant d'abord.
                         $frontRowWeight = $cy * 100;
 
-                        // Léger bonus pour placer PMR/Tiers sur la bonne place quand possible.
-                        $typeBonus = 0;
-                        if ($etu['mob_reduite'] == 1 && (int) $candidate['type_siege'] == 3)
-                            $typeBonus = -30;
-                        if ($etu['tiers_temps'] == 1 && (int) $candidate['type_siege'] == 4)
-                            $typeBonus = -30;
-
-                        $score = $adjacencyPenalty + $frontRowWeight + $typeBonus;
+                        $score = $adjacencyPenalty + $frontRowWeight;
 
                         if ($score < $bestScore) {
                             $bestScore = $score;
@@ -557,23 +634,18 @@ class PlacementController
                     $x = $coordX + 1;
                     $y = $coordY + 1;
 
-                    $label = $etu['prenom_etudiant'] . " " . $etu['nom_etudiant'];
-                    if ($etu['tiers_temps'] == 1)
-                        $label = "⏱️ " . $label;
-                    elseif ($etu['mob_reduite'] == 1)
-                        $label = "🦽 " . $label;
-
-                    if (!($etu['tiers_temps'] == 1) && $siege['type_siege'] == 4) {
+                    $label = $buildLabel($etu);
+                    if ($siege['type_siege'] == 4) {
                         $warnings[] = "L'étudiant $label a été placé sur une place Tiers Temps.";
-                    } elseif (!($etu['mob_reduite'] == 1) && $siege['type_siege'] == 3) {
+                    } elseif ($siege['type_siege'] == 3) {
                         $warnings[] = "L'étudiant $label a été placé sur une place PMR.";
                     }
 
                     $grid[$y][$x]['etudiant'] = $label;
                     $grid[$y][$x]['id_etudiant'] = $etu['id_etudiant'];
                     $grid[$y][$x]['id_siege'] = $siege['id_siege'];
-                    $grid[$y][$x]['est_pmr'] = ($etu['mob_reduite'] == 1);
-                    $grid[$y][$x]['est_tiers_temps'] = ($etu['tiers_temps'] == 1);
+                    $grid[$y][$x]['est_pmr'] = ((int) $etu['mob_reduite'] === 1);
+                    $grid[$y][$x]['est_tiers_temps'] = ((int) $etu['tiers_temps'] === 1);
                 }
             }
 
