@@ -63,6 +63,7 @@ function exportToPDF() {
   for (let y = 1; y <= maxY; y++) {
     htmlString += "<tr>";
     for (let x = 1; x <= maxX; x++) {
+      const seatLabel = `R${y} - P${x}`;
       let zone = document.querySelector(
         '.drop-zone[data-y="' + y + '"][data-x="' + x + '"]',
       );
@@ -77,8 +78,9 @@ function exportToPDF() {
 
       // Blocs plus stricts (overflow hidden et padding réduit)
       htmlString += `<td style="width: ${cellWidth}px; height: ${cellHeight}px; border: 1px solid #94a3b8; text-align: center; vertical-align: middle; border-radius: 4px; padding: 1px; overflow: hidden; box-sizing: border-box;">`;
+      htmlString += `<div style="font-size: ${Math.max(fontSize - 1, 6)}px; color: #64748b; line-height: 1; margin-bottom: 2px;">${seatLabel}</div>`;
       if (studentName !== "") {
-        htmlString += `<span style="font-weight: bold; font-size: ${fontSize}px; color: #000; display: flex; align-items: center; justify-content: center; height: 100%; width: 100%; line-height: 1.1;">${studentName}</span>`;
+        htmlString += `<span style="font-weight: bold; font-size: ${fontSize}px; color: #000; display: flex; align-items: center; justify-content: center; width: 100%; line-height: 1.1;">${studentName}</span>`;
       } else {
         htmlString += `<span style="color: #cbd5e1; font-size: ${fontSize}px;">—</span>`;
       }
@@ -241,4 +243,70 @@ function reshufflePlacement() {
   const url = new URL(globalThis.location.href);
   url.searchParams.set("reshuffle", "1");
   globalThis.location.href = url.toString();
+}
+function preparerSauvegarde() {
+  let placements = [];
+
+  // On parcourt toutes les cases qui ont la classe 'case-etudiant'
+  document.querySelectorAll(".case-etudiant").forEach((caseHtml) => {
+    let idEtudiant = caseHtml.getAttribute("data-id-etudiant");
+    let idSiege = caseHtml.getAttribute("data-id-siege");
+
+    // Si la case contient bien un élève et un siège
+    if (idEtudiant && idSiege && idEtudiant !== "null" && idEtudiant !== "") {
+      placements.push({
+        id_etudiant: parseInt(idEtudiant),
+        id_siege: parseInt(idSiege),
+      });
+    }
+  });
+
+  // Si la salle est vide, on prévient l'utilisateur
+  if (placements.length === 0) {
+    alert("Erreur : Aucun étudiant n'a été placé !");
+    return;
+  }
+
+  // On transforme le tableau en JSON et on le met dans le formulaire
+  document.getElementById("placements_json").value = JSON.stringify(placements);
+
+  // On envoie le formulaire au PHP !
+  document.getElementById("form-sauvegarde").submit();
+}
+function preparerSauvegarde() {
+  let placements = [];
+
+  // On parcourt chaque cellule (td) de la table
+  document.querySelectorAll("td.drop-zone").forEach((td) => {
+    let idSiege = td.getAttribute("data-id-siege");
+    // On cherche si un étudiant est présent dans cette cellule
+    let studentCard = td.querySelector(".case-etudiant");
+
+    if (studentCard && idSiege) {
+      let idEtudiant = studentCard.getAttribute("data-id-etudiant");
+      if (idEtudiant) {
+        placements.push({
+          id_etudiant: parseInt(idEtudiant),
+          id_siege: parseInt(idSiege),
+        });
+      }
+    }
+  });
+
+  console.log("Placements à sauvegarder :", placements);
+
+  if (placements.length === 0) {
+    alert("Erreur : Aucun étudiant n'a été trouvé dans les cases !");
+    return;
+  }
+
+  // On remplit le champ caché et on envoie le formulaire
+  document.getElementById("placements_json").value = JSON.stringify(placements);
+  document.getElementById("form-sauvegarde").submit();
+}
+
+function reshufflePlacement() {
+  if (confirm("Voulez-vous vraiment remélanger les places ?")) {
+    window.location.href = window.location.href + "&reshuffle=1";
+  }
 }

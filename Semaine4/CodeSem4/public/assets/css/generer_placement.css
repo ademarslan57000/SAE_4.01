@@ -1,22 +1,53 @@
+/* ==========================================================================
+   STYLES POUR L'IMPRESSION (Ctrl+P ou Bouton Imprimer)
+   ========================================================================== */
 @media print {
-  body {
-    background-color: white !important;
-  }
-  #sidebar,
+  /* 1. On cache le menu de gauche, l'en-tête en haut, et tout ce qui a la classe .no-print */
+  aside,
   header,
-  .print\:hidden {
+  .no-print {
     display: none !important;
   }
-  main {
-    margin: 0 !important;
+
+  /* 2. On met le fond de la page tout en blanc (pour économiser l'encre) et on enlève les marges */
+  body,
+  main,
+  html {
+    background: white !important;
     padding: 0 !important;
+    margin: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
   }
-  .bg-white {
-    background-color: white !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
+
+  /* 3. On force l'imprimante à se mettre en mode "Paysage" avec une petite marge */
+  @page {
+    size: landscape;
+    margin: 10mm;
   }
-  .border-2 {
-    border-width: 2px !important;
+
+  /* 4. On étire le plan pour qu'il prenne toute la feuille */
+  .print-area {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: none !important;
+    padding: 0 !important;
+    background: white !important;
+  }
+
+  /* 5. On enlève les barres de défilement (scroll) pour que tout s'imprime d'un coup */
+  .custom-scrollbar {
+    overflow: visible !important;
+  }
+
+  /* 6. On s'assure que les couleurs des badges s'impriment (certains navigateurs les enlèvent par défaut) */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 }

@@ -24,53 +24,32 @@
         </thead>
         <tbody class="divide-y divide-slate-100">
             {% for salle in salles %}
-            
-            <form id="form_edit_{{ salle.getId() }}" method="POST" action="index.php?page=salles&action=modifier&id={{ salle.getId() }}"></form>
-
             <tr class="hover:bg-slate-50 transition-colors group">
-                
                 <td class="px-6 py-4">
-                    <span id="view_nom_{{ salle.getId() }}" class="font-medium text-slate-800">{{ salle.getNomSalle() }}</span>
-                    <input form="form_edit_{{ salle.getId() }}" type="text" name="nom_salle" id="edit_nom_{{ salle.getId() }}" value="{{ salle.getNomSalle() }}" required class="hidden w-full px-3 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none text-sm">
+                    <span class="font-medium text-slate-800">{{ salle.getNomSalle() }}</span>
                 </td>
-                
+
                 <td class="px-6 py-4">
-                    <span id="view_bat_{{ salle.getId() }}" class="text-slate-600">
+                    <span class="text-slate-600">
                         {% for bat in batiments %}
                             {% if bat.id_bat == salle.getIdBat() %}{{ bat.nom_bat }}{% endif %}
                         {% endfor %}
                     </span>
-                    <select form="form_edit_{{ salle.getId() }}" name="id_bat" id="edit_bat_{{ salle.getId() }}" class="hidden w-full px-3 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none text-sm">
-                        {% for bat in batiments %}
-                        <option value="{{ bat.id_bat }}" {% if bat.id_bat == salle.getIdBat() %}selected{% endif %}>{{ bat.nom_bat }}</option>
-                        {% endfor %}
-                    </select>
                 </td>
-                
+
                 <td class="px-6 py-4">
-                    <span id="view_etage_{{ salle.getId() }}" class="text-slate-600">{{ salle.getEtage() }}</span>
-                    <input form="form_edit_{{ salle.getId() }}" type="number" name="etage" id="edit_etage_{{ salle.getId() }}" value="{{ salle.getEtage() }}" required class="hidden w-full px-3 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none text-sm">
+                    <span class="text-slate-600">{{ salle.getEtage() }}</span>
                 </td>
-                
+
                 <td class="px-6 py-4">
-                    <span id="view_capacite_{{ salle.getId() }}" class="text-slate-600">{{ salle.getCapacite() }}</span>
-                    <input form="form_edit_{{ salle.getId() }}" type="number" name="capacite" id="edit_capacite_{{ salle.getId() }}" value="{{ salle.getCapacite() }}" required class="hidden w-full px-3 py-1.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#0ea5e9] outline-none text-sm">
+                    <span class="text-slate-600">{{ salle.getCapacite() }}</span>
                 </td>
-                
+
                 <td class="px-6 py-4 text-right">
                     <div class="flex items-center justify-end gap-2">
-                        <a href="index.php?page=config_salle&id={{ salle.getId() }}" class="text-blue-500 hover:text-blue-700 transition-colors" title="Configurer le plan">
-                            <i class="fa-solid fa-border-all text-sm"></i>
-                        </a>
-                        <button type="button" onclick="toggleEdit({{ salle.getId() }})" id="btn_edit_{{ salle.getId() }}" class="text-slate-400 hover:text-[#0ea5e9] transition-colors">
+                        <a href="index.php?page=config_salle&id={{ salle.getId() }}" class="text-slate-400 hover:text-[#0ea5e9] transition-colors" title="Modifier">
                             <i class="fa-solid fa-pen text-sm"></i>
-                        </button>
-                        <button type="submit" form="form_edit_{{ salle.getId() }}" id="btn_save_{{ salle.getId() }}" class="hidden text-green-500 hover:text-green-700 transition-colors">
-                            <i class="fa-solid fa-check text-sm"></i>
-                        </button>
-                        <button type="button" onclick="cancelEdit({{ salle.getId() }})" id="btn_cancel_{{ salle.getId() }}" class="hidden text-slate-400 hover:text-slate-600 transition-colors">
-                            <i class="fa-solid fa-times text-sm"></i>
-                        </button>
+                        </a>
                         <a href="index.php?page=salles&action=supprimer&id={{ salle.getId() }}" onclick="return confirm('Êtes-vous sûr de vouloir supprimer cette salle ?')" class="text-red-400 hover:text-red-600 transition-colors">
                             <i class="fa-solid fa-trash text-sm"></i>
                         </a>
@@ -81,7 +60,5 @@
         </tbody>
     </table>
 </div>
-
-<script src="assets/javascript/salle.js"></script>
 
 {% endblock %}

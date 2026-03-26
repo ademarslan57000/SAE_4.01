@@ -350,6 +350,8 @@ class AdminController
         $salleDAO = new \SalleDAO($this->pdo);
         $id_salle = (int) ($_GET['id'] ?? 0);
         $error = null;
+        $batiments = $this->pdo->query("SELECT * FROM batiment ORDER BY nom_bat")->fetchAll(PDO::FETCH_ASSOC);
+        $departements = $this->pdo->query("SELECT * FROM departement ORDER BY nom_dpt")->fetchAll(PDO::FETCH_ASSOC);
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['nom_salle'])) {
             $nom_salle = trim($_POST['nom_salle']);
@@ -373,9 +375,6 @@ class AdminController
         }
 
         if (!$id_salle) {
-            $batiments = $this->pdo->query("SELECT * FROM batiment ORDER BY nom_bat")->fetchAll(PDO::FETCH_ASSOC);
-            $departements = $this->pdo->query("SELECT * FROM departement ORDER BY nom_dpt")->fetchAll(PDO::FETCH_ASSOC);
-
             echo $this->twig->render('pages/config_salle.html.twig', [
                 'title' => 'Ajouter une salle',
                 'batiments' => $batiments,
@@ -391,6 +390,22 @@ class AdminController
         if (!$salle) {
             header('Location: index.php?page=salles');
             exit;
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['nom_salle']) && !isset($_POST['grid'])) {
+            $nom_salle = trim($_POST['nom_salle'] ?? '');
+            $etage = (int) ($_POST['etage'] ?? 0);
+            $id_bat = (int) ($_POST['id_bat'] ?? 0);
+            $id_dpt = (int) ($_POST['id_dpt'] ?? 0);
+
+            if (empty($nom_salle) || $id_bat <= 0 || $id_dpt <= 0) {
+                $error = "Veuillez remplir tous les champs correctement.";
+            } else {
+                $salleUpdate = new \Salle($id_salle, $nom_salle, $etage, $id_bat, $id_dpt, $salle->getCapacite());
+                $salleDAO->update($salleUpdate);
+                header('Location: index.php?page=config_salle&id=' . $id_salle . '&success=' . urlencode('Salle modifiée avec succès !'));
+                exit;
+            }
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['grid'])) {
@@ -419,7 +434,10 @@ class AdminController
             'title' => 'Configuration de la salle',
             'salle' => $salle,
             'sieges' => $sieges,
+            'batiments' => $batiments,
+            'departements' => $departements,
             'user' => $user,
+            'error' => $error,
             'current_page' => 'config_salle'
         ]);
     }

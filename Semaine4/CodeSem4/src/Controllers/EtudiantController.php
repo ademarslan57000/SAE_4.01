@@ -57,7 +57,7 @@ class EtudiantController
                 $tt = isset($_POST['tiers_temps']) ? 1 : 0;
                 $pmr = isset($_POST['mob_reduite']) ? 1 : 0;
                 if (!empty($nom) && !empty($prenom) && $id_grp > 0) {
-                    $this->pdo->prepare("INSERT INTO etudiant (nom_etudiant, prenom_etudiant, id_groupe, tiers_temps, mob_reduite, est_actif) VALUES (?, ?, ?, ?, ?, 1)")
+                    $this->pdo->prepare("INSERT INTO etudiant (nom_etudiant, prenom_etudiant, id_groupe, tiers_temps, mob_reduite) VALUES (?, ?, ?, ?, ?)")
                         ->execute([$nom, $prenom, $id_grp, $tt, $pmr]);
                     header("Location: index.php?page=voir_groupes&id=$id_promo&success=" . urlencode("Étudiant ajouté !"));
                     exit;
@@ -120,7 +120,7 @@ class EtudiantController
                                 $id_grp = $this->pdo->lastInsertId();
                             }
 
-                            $stmtE = $this->pdo->prepare("INSERT INTO etudiant (id_etudiant, nom_etudiant, prenom_etudiant, id_groupe, tiers_temps, mob_reduite, est_actif) VALUES (?, ?, ?, ?, 0, 0, 1) ON DUPLICATE KEY UPDATE id_groupe = ?, nom_etudiant = ?, prenom_etudiant = ?");
+                            $stmtE = $this->pdo->prepare("INSERT INTO etudiant (id_etudiant, nom_etudiant, prenom_etudiant, id_groupe, tiers_temps, mob_reduite) VALUES (?, ?, ?, ?, 0, 0) ON DUPLICATE KEY UPDATE id_groupe = ?, nom_etudiant = ?, prenom_etudiant = ?");
                             $stmtE->execute([$id_etu, $nom, $prenom, $id_grp, $id_grp, $nom, $prenom]);
                             $count++;
                         }

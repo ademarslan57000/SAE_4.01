@@ -5,6 +5,20 @@
 
 {% block content %}
 <div class="max-w-2xl bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden p-8">
+
+    {% if error is defined and error is not empty %}
+        <div class="mb-6 p-4 bg-red-50 text-red-600 rounded-xl border border-red-100 flex items-center shadow-sm">
+            <i class="fa-solid fa-triangle-exclamation text-xl mr-3"></i> 
+            <span class="font-medium">{{ error }}</span>
+        </div>
+    {% endif %}
+
+    {% if success is defined and success is not empty %}
+        <div class="mb-6 p-4 bg-emerald-50 text-emerald-700 rounded-xl border border-emerald-200 flex items-center shadow-sm">
+            <i class="fa-solid fa-check-circle text-xl mr-3"></i> 
+            <span class="font-medium">{{ success }}</span>
+        </div>
+    {% endif %}
     
     <div class="mb-8 border-b border-slate-100 pb-6">
         <h2 class="text-xl font-bold text-slate-800">Étape 2 : Paramètres de l'examen</h2>

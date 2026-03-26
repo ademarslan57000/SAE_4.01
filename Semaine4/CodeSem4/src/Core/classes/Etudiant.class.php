@@ -8,9 +8,8 @@ class Etudiant
     private $id_groupe;
     private $tiers_temps;
     private $mob_reduite;
-    private $est_actif;
 
-    public function __construct($id_etudiant, $nom_etudiant, $prenom_etudiant, $id_groupe, $tiers_temps = 0, $mob_reduite = 0, $est_actif = 1)
+    public function __construct($id_etudiant, $nom_etudiant, $prenom_etudiant, $id_groupe, $tiers_temps = 0, $mob_reduite = 0)
     {
         $this->id_etudiant = $id_etudiant;
         $this->nom_etudiant = $nom_etudiant;
@@ -18,7 +17,6 @@ class Etudiant
         $this->id_groupe = $id_groupe;
         $this->tiers_temps = $tiers_temps;
         $this->mob_reduite = $mob_reduite;
-        $this->est_actif = $est_actif;
     }
 
     public function getIdEtudiant()
@@ -45,10 +43,6 @@ class Etudiant
     {
         return $this->mob_reduite;
     }
-    public function getEstActif()
-    {
-        return $this->est_actif;
-    }
 
     public function setIdEtudiant($id_etudiant)
     {
@@ -73,10 +67,6 @@ class Etudiant
     public function setMobReduite($mob_reduite)
     {
         $this->mob_reduite = $mob_reduite;
-    }
-    public function setEstActif($est_actif)
-    {
-        $this->est_actif = $est_actif;
     }
 }
 ?>
