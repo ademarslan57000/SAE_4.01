@@ -16,8 +16,7 @@ class PlacementController
     }
 
     // --- ÉTAPE 1 : Formulaire de création du devoir ---
-    public function placement($user)
-    {
+    public function placement($user) {
         $error = null;
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $nom_devoir = trim($_POST['nom_devoir'] ?? '');
@@ -26,20 +25,40 @@ class PlacementController
             $duree_devoir = $_POST['duree_devoir'] ?? '';
 
             $aujourdhui = date('Y-m-d');
+
             $start_timestamp = strtotime($heure_devoir);
             $duree_parts = explode(':', $duree_devoir);
-            $duree_secondes = (count($duree_parts) >= 2) ? ((int) $duree_parts[0] * 3600) + ((int) $duree_parts[1] * 60) : 0;
-            $heure_fin_estimee = date('H:i', $start_timestamp + $duree_secondes);
-            $jour_semaine = (int) date('N', strtotime($date_devoir));
+            $end_timestamp = 0;
+            $heure_fin_estimee = '';
+            $duree_secondes = 0;
 
-            $stmtCheckDate = $this->pdo->prepare("SELECT nom_devoir FROM devoir WHERE date_devoir = ?");
-            $stmtCheckDate->execute([$date_devoir]);
-            $devoir_existant = $stmtCheckDate->fetchColumn();
+            if (count($duree_parts) >= 2) {
+                $duree_secondes = ((int) $duree_parts[0] * 3600) + ((int) $duree_parts[1] * 60);
+                $end_timestamp = $start_timestamp + $duree_secondes;
+                $heure_fin_estimee = date('H:i', $end_timestamp);
+            }
 
+            $jour_semaine = 0;
+            if (!empty($date_devoir)) {
+                $jour_semaine = (int) date('N', strtotime($date_devoir));
+            }
+
+            // 🌟 VERROU 1 : ANTI-DOUBLON STRICT
+            // On bloque uniquement si c'est EXACTEMENT le même devoir (nom, date, heure) pour ce prof.
+            $stmtCheck = $this->pdo->prepare("SELECT COUNT(*) FROM devoir WHERE nom_devoir = :nom AND date_devoir = :date AND heure_devoir = :heure AND id_ens = :id_ens");
+            $stmtCheck->execute([
+                'nom' => $nom_devoir,
+                'date' => $date_devoir,
+                'heure' => $heure_devoir,
+                'id_ens' => $_SESSION['prof_id']
+            ]);
+            $est_un_doublon = $stmtCheck->fetchColumn() > 0;
+
+            // --- VÉRIFICATIONS ---
             if (empty($nom_devoir) || empty($date_devoir) || empty($heure_devoir) || empty($duree_devoir)) {
                 $error = "Veuillez remplir tous les champs obligatoires.";
-            } elseif ($devoir_existant) {
-                $error = "Un examen est déjà prévu à cette date (" . $devoir_existant . "). Veuillez choisir une autre date.";
+            } elseif ($est_un_doublon) {
+                $error = "Doublon détecté : Vous avez déjà créé l'examen '$nom_devoir' pour cette date et cette heure exacte.";
             } elseif ($date_devoir < $aujourdhui) {
                 $error = "Impossible : La date de l'examen est déjà passée.";
             } elseif ($jour_semaine === 7) {
@@ -57,30 +76,99 @@ class PlacementController
             } elseif (mb_strlen($nom_devoir) > 100) {
                 $error = "Le nom de l'examen est trop long (100 caractères max).";
             } else {
-                $stmt = $this->pdo->prepare("INSERT INTO devoir (nom_devoir, date_devoir, heure_devoir, duree_devoir, id_ens) VALUES (?, ?, ?, ?, ?)");
-                $stmt->execute([$nom_devoir, $date_devoir, $heure_devoir, $duree_devoir, $_SESSION['prof_id']]);
-                header('Location: index.php?page=nouveau_placement&id_devoir=' . $this->pdo->lastInsertId());
-                exit;
+                try {
+                    // --- INSERTION ---
+                    $stmt = $this->pdo->prepare("INSERT INTO devoir (nom_devoir, date_devoir, heure_devoir, duree_devoir, id_ens) VALUES (:nom, :date, :heure, :duree, :id_ens)");
+                    $stmt->execute([
+                        'nom' => $nom_devoir,
+                        'date' => $date_devoir,
+                        'heure' => $heure_devoir,
+                        'duree' => $duree_devoir,
+                        'id_ens' => $_SESSION['prof_id']
+                    ]);
+
+                    $id_nouveau_devoir = $this->pdo->lastInsertId();
+
+                    header('Location: index.php?page=nouveau_placement&id_devoir=' . $id_nouveau_devoir . '&success=' . urlencode('Examen créé ! Étape 2 : Configurez le placement.'));
+                    exit;
+                } catch (\PDOException $e) {
+                    $error = "Erreur de base de données : " . $e->getMessage();
+                }
             }
         }
 
+        // --- AFFICHAGE DU FORMULAIRE ---
         echo $this->twig->render('pages/placement.html.twig', [
             'title' => 'Nouveau Placement',
             'user' => $user,
-            'error' => $error
+            'error' => $error,
+            'val_nom' => $nom_devoir ?? '',
+            'val_date' => $date_devoir ?? '',
+            'val_heure' => $heure_devoir ?? '',
+            'val_duree' => $duree_devoir ?? '02:00'
         ]);
-    }
+    }   
 
     // --- ÉTAPE 2 : Sélection Promo / Groupe / Salle ---
     public function nouveauPlacement($user)
     {
+        $error = null;
+
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $id_devoir = (int) $_POST['id_devoir'];
             $id_promo = (int) $_POST['id_promo'];
             $id_groupe = $_POST['id_groupe'];
             $id_salle = (int) $_POST['id_salle'];
-            header("Location: index.php?page=generer_placement&devoir=$id_devoir&promo=$id_promo&groupe=$id_groupe&salle=$id_salle");
-            exit;
+
+            // 1. Récupérer les informations de l'examen qu'on souhaite placer
+            $stmtDevoir = $this->pdo->prepare("SELECT date_devoir, heure_devoir, duree_devoir FROM devoir WHERE id_devoir = ?");
+            $stmtDevoir->execute([$id_devoir]);
+            $leDevoir = $stmtDevoir->fetch(PDO::FETCH_ASSOC);
+
+            if ($leDevoir) {
+                // Calcul des heures exactes de début et de fin
+                $start_A = $leDevoir['heure_devoir'];
+                $duree_secondes = strtotime($leDevoir['duree_devoir']) - strtotime('TODAY');
+                $end_A = date('H:i:s', strtotime($start_A) + $duree_secondes);
+                $date_A = $leDevoir['date_devoir'];
+
+                // 🌟 VERROU 2 : DÉTECTION DE COLLISION
+                // On vérifie si la salle choisie est déjà prise par un autre examen au même moment
+                try {
+                    $sqlCollision = "
+                        SELECT nom_devoir, heure_devoir, duree_devoir 
+                        FROM devoir 
+                        WHERE id_salle = :salle 
+                          AND date_devoir = :date_A
+                          AND id_devoir != :id_devoir
+                          AND heure_devoir < :end_A 
+                          AND ADDTIME(heure_devoir, duree_devoir) > :start_A
+                    ";
+                    
+                    $stmtCol = $this->pdo->prepare($sqlCollision);
+                    $stmtCol->execute([
+                        'salle' => $id_salle,
+                        'date_A' => $date_A,
+                        'id_devoir' => $id_devoir,
+                        'end_A' => $end_A,
+                        'start_A' => $start_A
+                    ]);
+                    $collision = $stmtCol->fetch(PDO::FETCH_ASSOC);
+
+                    if ($collision) {
+                        // Collision détectée ! On bloque et on affiche un message.
+                        $heure_fin_collision = date('H:i', strtotime($collision['heure_devoir']) + (strtotime($collision['duree_devoir']) - strtotime('TODAY')));
+                        $error = "Impossible : La salle est déjà réservée pour l'examen '" . $collision['nom_devoir'] . "' de " . date('H:i', strtotime($collision['heure_devoir'])) . " à " . $heure_fin_collision . ".";
+                    } else {
+                        // Tout est bon, on met à jour la table devoir avec l'ID de la salle choisie
+                        $this->pdo->prepare("UPDATE devoir SET id_salle = ? WHERE id_devoir = ?")->execute([$id_salle, $id_devoir]);
+                        header("Location: index.php?page=generer_placement&devoir=$id_devoir&promo=$id_promo&groupe=$id_groupe&salle=$id_salle");
+                        exit;
+                    }
+                } catch (\PDOException $e) {
+                    $error = "Erreur SQL (Avez-vous bien ajouté la colonne id_salle à la table devoir ?) : " . $e->getMessage();
+                }
+            }
         }
 
         $promotions = $this->pdo->query("SELECT p.*, COUNT(e.id_etudiant) as nb_etudiants FROM promotion p LEFT JOIN groupe g ON p.id_promo = g.id_promo LEFT JOIN etudiant e ON g.id_groupe = e.id_groupe AND e.est_actif = 1 GROUP BY p.id_promo")->fetchAll(PDO::FETCH_ASSOC);
@@ -94,7 +182,8 @@ class PlacementController
             'devoirs' => $devoirs,
             'groupes' => $groupes,
             'salles' => $salles,
-            'id_devoir_preselect' => $_GET['id_devoir'] ?? null
+            'id_devoir_preselect' => $_GET['id_devoir'] ?? null,
+            'error' => $error // Affichage du message d'erreur si collision
         ]);
     }
 
@@ -322,7 +411,4 @@ class PlacementController
         ]);
     }
 }
-
-
-
 ?>

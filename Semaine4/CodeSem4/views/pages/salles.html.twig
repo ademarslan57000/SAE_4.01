@@ -82,45 +82,6 @@
     </table>
 </div>
 
-<script>
-function toggleEdit(id) {
-    // Masquer les spans et afficher les inputs
-    document.getElementById('view_nom_' + id).classList.add('hidden');
-    document.getElementById('edit_nom_' + id).classList.remove('hidden');
-    document.getElementById('view_bat_' + id).classList.add('hidden');
-    document.getElementById('edit_bat_' + id).classList.remove('hidden');
-    document.getElementById('view_etage_' + id).classList.add('hidden');
-    document.getElementById('edit_etage_' + id).classList.remove('hidden');
-    document.getElementById('view_capacite_' + id).classList.add('hidden');
-    document.getElementById('edit_capacite_' + id).classList.remove('hidden');
-    
-    // Masquer le bouton edit et afficher save/cancel
-    document.getElementById('btn_edit_' + id).classList.add('hidden');
-    document.getElementById('btn_save_' + id).classList.remove('hidden');
-    document.getElementById('btn_cancel_' + id).classList.remove('hidden');
-}
-
-function cancelEdit(id) {
-    // Remettre les valeurs originales
-    document.getElementById('edit_nom_' + id).value = document.getElementById('view_nom_' + id).textContent.trim();
-    document.getElementById('edit_etage_' + id).value = document.getElementById('view_etage_' + id).textContent.trim();
-    document.getElementById('edit_capacite_' + id).value = document.getElementById('view_capacite_' + id).textContent.trim();
-    
-    // Masquer les inputs et afficher les spans
-    document.getElementById('view_nom_' + id).classList.remove('hidden');
-    document.getElementById('edit_nom_' + id).classList.add('hidden');
-    document.getElementById('view_bat_' + id).classList.remove('hidden');
-    document.getElementById('edit_bat_' + id).classList.add('hidden');
-    document.getElementById('view_etage_' + id).classList.remove('hidden');
-    document.getElementById('edit_etage_' + id).classList.add('hidden');
-    document.getElementById('view_capacite_' + id).classList.remove('hidden');
-    document.getElementById('edit_capacite_' + id).classList.add('hidden');
-    
-    // Masquer save/cancel et afficher edit
-    document.getElementById('btn_edit_' + id).classList.remove('hidden');
-    document.getElementById('btn_save_' + id).classList.add('hidden');
-    document.getElementById('btn_cancel_' + id).classList.add('hidden');
-}
-</script>
+<script src="assets/javascript/salle.js"></script>
 
 {% endblock %}

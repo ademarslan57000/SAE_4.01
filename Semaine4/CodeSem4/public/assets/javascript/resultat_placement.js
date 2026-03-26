@@ -1,33 +1,31 @@
-src =
-  "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" >
-  // --- 1. SAUVEGARDE DU BROUILLON ---
-  function savePlacement() {
-    let placementData = [];
+// --- 1. SAUVEGARDE DU BROUILLON ---
+function savePlacement() {
+  let placementData = [];
 
-    document.querySelectorAll(".drop-zone").forEach((zone) => {
-      const studentSpan = zone.querySelector(".student-name");
-      if (studentSpan) {
-        placementData.push({
-          x: zone.dataset.x,
-          y: zone.dataset.y,
-          label: studentSpan.textContent.trim(),
-        });
-      }
-    });
+  document.querySelectorAll(".drop-zone").forEach((zone) => {
+    const studentSpan = zone.querySelector(".student-name");
+    if (studentSpan) {
+      placementData.push({
+        x: zone.dataset.x,
+        y: zone.dataset.y,
+        label: studentSpan.textContent.trim(),
+      });
+    }
+  });
 
-    console.log("Données de placement :", JSON.stringify(placementData));
-    alert(
-      "Données capturées avec succès ! Ouvre la console (F12) pour voir le JSON.",
-    );
-  };
+  console.log("Données de placement :", JSON.stringify(placementData));
+  alert(
+    "Données capturées avec succès ! Ouvre la console (F12) pour voir le JSON.",
+  );
+}
 
 // --- 2. EXPORT EN PDF (Adaptation parfaite 1 page : Blocs réduits) ---
 function exportToPDF() {
-  const maxY = { maxY };
-  const maxX = { maxX };
-  const nomDevoir = "{{ devoir.nom_devoir|escape('js') }}";
-  const dateDevoir = "{{ devoir.date_fr|escape('js') }}";
-  const nomSalle = "{{ salle.nom_salle|escape('js') }}";
+  const maxY = globalThis.planConfig.maxY;
+  const maxX = globalThis.planConfig.maxX;
+  const nomDevoir = globalThis.planConfig.nomDevoir;
+  const dateDevoir = globalThis.planConfig.dateDevoir;
+  const nomSalle = globalThis.planConfig.nomSalle;
 
   // 1. Tailles ultra-dynamiques (Encore plus petites pour les grands amphis)
   let cellHeight = maxY > 15 ? 25 : maxY > 10 ? 35 : 50;

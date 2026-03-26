@@ -1,0 +1,25 @@
+.custom-scrollbar::-webkit-scrollbar {
+  width: 5px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 10px;
+}
+.custom-scrollbar:hover::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+}
+.drop-zone.dragover {
+  background-color: #f0f9ff;
+  border-color: #0ea5e9;
+}
+.student-card.dragging {
+  opacity: 0.5;
+  border-style: dashed;
+  transform: scale(0.98);
+}
+.backdrop-blur-sm {
+  cursor: zoom-out;
+}

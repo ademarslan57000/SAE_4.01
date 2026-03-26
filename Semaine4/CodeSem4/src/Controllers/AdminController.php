@@ -279,10 +279,65 @@ class AdminController
             }
         }
 
+        $salles = $salleDAO->getAll();
+        $batiments = $batimentDAO->getAll();
+
+        $batimentNamesById = [];
+        foreach ($batiments as $bat) {
+            $batimentNamesById[$bat['id_bat']] = $bat['nom_bat'];
+        }
+
+        $extractSalleParts = function ($nomSalle) {
+            $nomSalle = trim($nomSalle);
+            if ($nomSalle === '') {
+                return ['', 0];
+            }
+
+            $pieces = preg_split('/\s+/', $nomSalle, 2);
+            $type = $pieces[0];
+            $numero = 0;
+
+            if (isset($pieces[1])) {
+                if (preg_match('/(\d+)/', $pieces[1], $m)) {
+                    $numero = (int) $m[1];
+                } elseif (is_numeric($pieces[1])) {
+                    $numero = (int) $pieces[1];
+                }
+            } else {
+                if (preg_match('/(\d+)/', $nomSalle, $m)) {
+                    $numero = (int) $m[1];
+                }
+            }
+
+            return [strtolower($type), $numero];
+        };
+
+        usort($salles, function ($a, $b) use ($batimentNamesById, $extractSalleParts) {
+            $batA = strtolower($batimentNamesById[$a->getIdBat()] ?? '');
+            $batB = strtolower($batimentNamesById[$b->getIdBat()] ?? '');
+
+            if ($batA !== $batB) {
+                return $batA <=> $batB;
+            }
+
+            [$typeA, $numA] = $extractSalleParts($a->getNomSalle());
+            [$typeB, $numB] = $extractSalleParts($b->getNomSalle());
+
+            if ($typeA !== $typeB) {
+                return $typeA <=> $typeB;
+            }
+
+            if ($numA !== $numB) {
+                return $numA <=> $numB;
+            }
+
+            return strtolower($a->getNomSalle()) <=> strtolower($b->getNomSalle());
+        });
+
         echo $this->twig->render('pages/salles.html.twig', [
             'title' => 'Salles',
-            'salles' => $salleDAO->getAll(),
-            'batiments' => $batimentDAO->getAll(),
+            'salles' => $salles,
+            'batiments' => $batiments,
             'user' => $user,
             'erreur' => $erreur,
             'success' => $success,

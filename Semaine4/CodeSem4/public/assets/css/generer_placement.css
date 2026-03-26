@@ -1,0 +1,22 @@
+@media print {
+  body {
+    background-color: white !important;
+  }
+  #sidebar,
+  header,
+  .print\:hidden {
+    display: none !important;
+  }
+  main {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .bg-white {
+    background-color: white !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .border-2 {
+    border-width: 2px !important;
+  }
+}
