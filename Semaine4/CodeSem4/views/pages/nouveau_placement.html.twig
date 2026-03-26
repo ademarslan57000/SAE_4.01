@@ -4,7 +4,7 @@
 {% block header_title %}Configuration du placement{% endblock %}
 
 {% block content %}
-<div class="max-w-2xl bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden p-8">
+<div class="w-full bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden p-8">
 
     {% if error is defined and error is not empty %}
         <div class="mb-6 p-4 bg-red-50 text-red-600 rounded-xl border border-red-100 flex items-center shadow-sm">
@@ -71,19 +71,28 @@
                 </div>
 
                 <div id="bloc_groupe" class="hidden opacity-0 transition-opacity duration-300">
-                    <label class="block text-sm font-medium text-slate-700 mb-2">Groupe</label>
-                    <select id="id_groupe" name="id_groupe" required class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0ea5e9] outline-none transition-all bg-white text-slate-700">
-                        
-                        <option value="all" id="opt-toute-promo" class="font-bold text-[#0ea5e9]">🎓 Toute la promotion</option>
-                        
+                    <label class="block text-sm font-medium text-slate-700 mb-2">Groupe(s)</label>
+                    
+                    <div id="groupes_container" class="w-full px-4 py-3 border border-slate-300 rounded-xl bg-white min-h-[120px] max-h-[200px] overflow-y-auto custom-scrollbar space-y-2">
+
+                        <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-slate-50 cursor-pointer border-b border-slate-100 pb-3 mb-2 group">
+                            <input type="checkbox" name="id_groupe[]" value="0" id="check_all_groupes" class="w-5 h-5 text-[#0ea5e9] rounded border-slate-300 focus:ring-2 focus:ring-[#0ea5e9] cursor-pointer accent-[#0ea5e9]">
+                            <span class="font-bold text-[#0ea5e9] group-hover:text-[#0284c7] transition-colors">Toute la promotion</span>
+                        </label>
+
                         {% for g in groupes %}
-                            <option value="{{ g.id_groupe }}" data-promo="{{ g.id_promo }}" style="display:none;">
-                                {{ g.nom_groupe }} ({{ g.nb_etudiants }} étudiants)
-                            </option>
+                            <label class="groupe-checkbox-wrapper flex items-center gap-3 p-2 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors" data-promo="{{ g.id_promo }}" style="display:none;">
+                                <input type="checkbox" name="id_groupe[]" value="{{ g.id_groupe }}" class="groupe-checkbox w-5 h-5 text-[#0ea5e9] rounded border-slate-300 focus:ring-2 focus:ring-[#0ea5e9] cursor-pointer accent-[#0ea5e9]">
+                                <span class="text-slate-700 font-medium">{{ g.nom_groupe }} <span class="text-xs text-slate-400 font-normal ml-1">({{ g.nb_etudiants }} étudiants)</span></span>
+                            </label>
                         {% endfor %}
-                    </select>
+
+                    </div>
+                    
+                    <p class="text-[11px] text-slate-500 mt-2 italic">
+                        <i class="fa-solid fa-check-double mr-1"></i> Cochez un ou plusieurs groupes.
+                    </p>
                 </div>
-            </div>
 
             <div id="bloc_salle" class="hidden opacity-0 transition-opacity duration-300">
                 <label class="block text-sm font-medium text-slate-700 mb-2">Salle d'examen</label>
@@ -93,6 +102,14 @@
                         <option value="{{ s.id_salle }}">{{ s.nom_salle }} (Capacité : {{ s.capacite }} places)</option>
                     {% endfor %}
                 </select>
+            </div>
+
+            <div id="bloc_plan_salle" class="hidden opacity-0 transition-opacity duration-300">
+                <label class="block text-sm font-medium text-slate-700 mb-2">Plan de la salle sélectionnée</label>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 overflow-auto">
+                    <div id="plan_salle_infos" class="text-xs text-slate-500 mb-3"></div>
+                    <div id="plan_salle_preview" class="min-w-max"></div>
+                </div>
             </div>
 
             <div id="bloc_bouton" class="hidden opacity-0 transition-opacity duration-500 flex items-center justify-end gap-4 pt-6 mt-8 border-t border-slate-100">
@@ -108,5 +125,8 @@
     </form>
 </div>
 
+<script>
+    window.siegesBySalle = {{ sieges_by_salle|default({})|json_encode|raw }};
+</script>
 <script src="assets/javascript/nouveau_placement.js"></script>
 {% endblock %}

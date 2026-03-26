@@ -24,18 +24,22 @@ class DashboardController
 
         // 1. Récupération des 5 prochaines activités du professeur 
         $stmtAct = $this->pdo->prepare("
-            SELECT 
-                nom_devoir as titre, 
-                DATE_FORMAT(date_devoir, '%d/%m/%Y') as date_fr,
-                id_devoir,
-                date_devoir
-            FROM devoir 
-            WHERE date_devoir IS NOT NULL 
-              AND date_devoir != '0000-00-00'
-              AND id_ens = :prof_id
-            ORDER BY ABS(DATEDIFF(date_devoir, NOW())) ASC
-            LIMIT 5
-        ");
+                        SELECT 
+                                d.nom_devoir as titre, 
+                                DATE_FORMAT(d.date_devoir, '%d/%m/%Y') as date_fr,
+                                d.id_devoir,
+                                d.date_devoir,
+                                d.id_salle,
+                                COUNT(p.id_devoir) as nb_placements
+                        FROM devoir d
+                        LEFT JOIN placement p ON p.id_devoir = d.id_devoir
+                        WHERE d.date_devoir IS NOT NULL 
+                            AND d.date_devoir != '0000-00-00'
+                            AND d.id_ens = :prof_id
+                        GROUP BY d.id_devoir, d.nom_devoir, d.date_devoir, d.id_salle
+                        ORDER BY ABS(DATEDIFF(d.date_devoir, NOW())) ASC
+                        LIMIT 5
+                ");
         $stmtAct->execute(['prof_id' => $prof_id]);
         $activites = $stmtAct->fetchAll(PDO::FETCH_ASSOC);
 
@@ -67,18 +71,22 @@ class DashboardController
         $prof_id = $_SESSION['prof_id'] ?? 0;
 
         $stmt = $this->pdo->prepare("
-            SELECT 
-                nom_devoir as titre, 
-                DATE_FORMAT(date_devoir, '%d/%m/%Y') as date_fr,
-                id_devoir,
-                date_devoir
-            FROM devoir 
-            WHERE date_devoir IS NOT NULL 
-              AND date_devoir != '0000-00-00'
-              AND id_ens = :prof_id
-            ORDER BY ABS(DATEDIFF(date_devoir, NOW())) ASC
-            LIMIT 5
-        ");
+                        SELECT 
+                                d.nom_devoir as titre, 
+                                DATE_FORMAT(d.date_devoir, '%d/%m/%Y') as date_fr,
+                                d.id_devoir,
+                                d.date_devoir,
+                                d.id_salle,
+                                COUNT(p.id_devoir) as nb_placements
+                        FROM devoir d
+                        LEFT JOIN placement p ON p.id_devoir = d.id_devoir
+                        WHERE d.date_devoir IS NOT NULL 
+                            AND d.date_devoir != '0000-00-00'
+                            AND d.id_ens = :prof_id
+                        GROUP BY d.id_devoir, d.nom_devoir, d.date_devoir, d.id_salle
+                        ORDER BY ABS(DATEDIFF(d.date_devoir, NOW())) ASC
+                        LIMIT 5
+                ");
 
         $stmt->execute(['prof_id' => $prof_id]);
         $activites = $stmt->fetchAll(PDO::FETCH_ASSOC);

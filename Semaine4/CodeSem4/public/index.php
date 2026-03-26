@@ -130,6 +130,14 @@ switch ($page) {
         $placementController->genererPlacement($user);
         break;
 
+    case 'mes_placements':
+        $placementController->mesPlacements($user);
+        break;
+
+    case 'supprimer_placement':
+        $placementController->supprimerPlacement($user);
+        break;
+
     case 'api_activites':
         $dashboardController->apiActivites();
         break;

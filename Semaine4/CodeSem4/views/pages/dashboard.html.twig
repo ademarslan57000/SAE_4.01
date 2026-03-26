@@ -123,6 +123,9 @@
                     <h3 class="font-bold text-slate-800 flex items-center gap-2">
                         <i class="fa-solid fa-clock-rotate-left text-slate-400"></i> Mon activité récente
                     </h3>
+                    <a href="index.php?page=mes_placements" class="text-sm font-medium text-[#0ea5e9] hover:text-[#0284c7]">
+                        Voir mes placements
+                    </a>
                 </div>
                 
                 <div class="flex-1 min-h-[300px] flex flex-col gap-2">
@@ -132,6 +135,8 @@
                         </div>
                     {% else %}
                         {% for act in activites %}
+                            {% set est_sauvegarde = act.nb_placements > 0 %}
+                            {% set est_configure = act.id_salle is not empty %}
                             <div class="flex items-center justify-between p-3 hover:bg-slate-50 rounded-xl transition-all border border-transparent hover:border-slate-100 group">
                                 <div class="flex items-center gap-4">
                                     <div class="w-12 h-12 bg-indigo-50 text-indigo-500 rounded-xl flex items-center justify-center group-hover:bg-indigo-500 group-hover:text-white transition-colors shadow-sm">
@@ -145,6 +150,28 @@
                                     </div>
                                 </div>
                                 <div class="flex flex-col items-end gap-1.5">
+                                    {% if est_sauvegarde and est_configure %}
+                                        <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 shadow-sm">
+                                            Sauvegardé
+                                        </span>
+                                        <a href="index.php?page=generer_placement&devoir={{ act.id_devoir }}&promo=0&groupe=0&salle={{ act.id_salle }}" class="text-[11px] font-semibold text-[#0ea5e9] hover:text-[#0284c7]">
+                                            Voir le plan
+                                        </a>
+                                    {% elseif est_configure %}
+                                        <span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200 shadow-sm">
+                                            En cours
+                                        </span>
+                                        <a href="index.php?page=nouveau_placement&id_devoir={{ act.id_devoir }}" class="text-[11px] font-semibold text-amber-700 hover:text-amber-800">
+                                            Reprendre et finir
+                                        </a>
+                                    {% else %}
+                                        <span class="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200 shadow-sm">
+                                            À configurer
+                                        </span>
+                                        <a href="index.php?page=nouveau_placement&id_devoir={{ act.id_devoir }}" class="text-[11px] font-semibold text-slate-700 hover:text-slate-900">
+                                            Continuer
+                                        </a>
+                                    {% endif %}
                                     <span class="text-[10px] font-bold text-slate-400 bg-white px-2 py-0.5 rounded-full border border-slate-200 shadow-sm">
                                         ID: {{ act.id_devoir }}
                                     </span>

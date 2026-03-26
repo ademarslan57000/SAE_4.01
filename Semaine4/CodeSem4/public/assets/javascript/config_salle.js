@@ -6,6 +6,15 @@ const typeColors = {
 };
 
 let selectedTool = 1; // Outil sélectionné par défaut (normal)
+const existingSieges = Array.isArray(globalThis.sieges)
+  ? globalThis.sieges
+  : [];
+const hasSalle = globalThis.hasSalle === true;
+
+function showGridArea() {
+  document.getElementById("gridContainer").style.display = "block";
+  document.getElementById("saveButton").style.display = "block";
+}
 
 // Gestionnaire pour les boutons d'outils
 document.querySelectorAll(".tool-btn").forEach((btn) => {
@@ -46,21 +55,37 @@ document.querySelectorAll(".tool-btn").forEach((btn) => {
   });
 });
 
-if (typeof sieges !== "undefined" && sieges.length > 0) {
-  const existingSieges = sieges;
-  let maxX = 0,
-    maxY = 0;
-  existingSieges.forEach((siege) => {
-    if (siege.coord_x > maxX) maxX = siege.coord_x;
-    if (siege.coord_y > maxY) maxY = siege.coord_y;
-  });
-  document.getElementById("rangSalle").value = maxY + 1;
-  document.getElementById("colSalle").value = maxX + 1;
-  generateGrid(maxY + 1, maxX + 1);
-  loadExistingConfig();
-  document.getElementById("gridContainer").style.display = "block";
-  document.getElementById("saveButton").style.display = "block";
+function initGridForCurrentSalle() {
+  if (existingSieges.length > 0) {
+    let maxX = 0;
+    let maxY = 0;
+
+    existingSieges.forEach((siege) => {
+      const coordX = parseInt(siege.coord_x, 10);
+      const coordY = parseInt(siege.coord_y, 10);
+      if (coordX > maxX) maxX = coordX;
+      if (coordY > maxY) maxY = coordY;
+    });
+
+    document.getElementById("rangSalle").value = maxY + 1;
+    document.getElementById("colSalle").value = maxX + 1;
+    generateGrid(maxY + 1, maxX + 1);
+    loadExistingConfig();
+    showGridArea();
+    return;
+  }
+
+  if (hasSalle) {
+    const rangs = parseInt(document.getElementById("rangSalle").value, 10);
+    const cols = parseInt(document.getElementById("colSalle").value, 10);
+    if (rangs >= 1 && cols >= 1) {
+      generateGrid(rangs, cols);
+      showGridArea();
+    }
+  }
 }
+
+initGridForCurrentSalle();
 
 function applyCellStyle(cell, type) {
   const seatDiv = cell.querySelector(".content-area div");
@@ -107,14 +132,14 @@ function updateSeatCount() {
 function loadExistingConfig() {
   const cells = document.querySelectorAll(".grid-cell");
   cells.forEach((cell) => {
-    const x = parseInt(cell.dataset.x);
-    const y = parseInt(cell.dataset.y);
+    const x = parseInt(cell.dataset.x, 10);
+    const y = parseInt(cell.dataset.y, 10);
     const siege = existingSieges.find(
-      (s) => s.coord_x === x && s.coord_y === y,
+      (s) => parseInt(s.coord_x, 10) === x && parseInt(s.coord_y, 10) === y,
     );
 
     if (siege) {
-      applyCellStyle(cell, parseInt(siege.type_siege));
+      applyCellStyle(cell, parseInt(siege.type_siege, 10));
     } else {
       applyCellStyle(cell, 0);
     }
@@ -131,8 +156,7 @@ document.getElementById("generateGrid").addEventListener("click", function () {
   }
 
   generateGrid(rangs, cols);
-  document.getElementById("gridContainer").style.display = "block";
-  document.getElementById("saveButton").style.display = "block";
+  showGridArea();
 });
 
 function generateGrid(rangs, cols) {
@@ -193,6 +217,7 @@ document.getElementById("gridForm").addEventListener("submit", function (e) {
   const grid = [];
   const rows = document.querySelectorAll("#gridBody tr");
   const tierRows = new Set();
+  const pmrRows = new Set();
 
   rows.forEach((row, rowIndex) => {
     const rowData = [];
@@ -203,9 +228,27 @@ document.getElementById("gridForm").addEventListener("submit", function (e) {
       if (type === 4) {
         tierRows.add(rowIndex);
       }
+      if (type === 3) {
+        pmrRows.add(rowIndex);
+      }
     });
     grid.push(rowData);
   });
+
+  if (pmrRows.size > 0) {
+    let invalidPMR = false;
+    pmrRows.forEach((row) => {
+      if (row !== 0) invalidPMR = true;
+    });
+
+    if (invalidPMR) {
+      alert(
+        "Erreur : Les places PMR ne peuvent être placées que sur la première rangée (devant).",
+      );
+      e.preventDefault();
+      return;
+    }
+  }
 
   if (tierRows.size > 0) {
     if (tierRows.size > 1) {

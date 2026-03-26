@@ -353,7 +353,7 @@ class AdminController
         $batiments = $this->pdo->query("SELECT * FROM batiment ORDER BY nom_bat")->fetchAll(PDO::FETCH_ASSOC);
         $departements = $this->pdo->query("SELECT * FROM departement ORDER BY nom_dpt")->fetchAll(PDO::FETCH_ASSOC);
 
-        if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['nom_salle'])) {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$id_salle && isset($_POST['nom_salle']) && !isset($_POST['grid'])) {
             $nom_salle = trim($_POST['nom_salle']);
             $etage = (int) $_POST['etage'];
             $id_bat = (int) $_POST['id_bat'];

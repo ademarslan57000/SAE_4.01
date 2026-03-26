@@ -1,4 +1,3 @@
-// --- 1. SAUVEGARDE DU BROUILLON ---
 function savePlacement() {
   let placementData = [];
 
@@ -19,7 +18,6 @@ function savePlacement() {
   );
 }
 
-// --- 2. EXPORT EN PDF (Adaptation parfaite 1 page : Blocs réduits) ---
 function exportToPDF() {
   const maxY = globalThis.planConfig.maxY;
   const maxX = globalThis.planConfig.maxX;
@@ -27,16 +25,13 @@ function exportToPDF() {
   const dateDevoir = globalThis.planConfig.dateDevoir;
   const nomSalle = globalThis.planConfig.nomSalle;
 
-  // 1. Tailles ultra-dynamiques (Encore plus petites pour les grands amphis)
   let cellHeight = maxY > 15 ? 25 : maxY > 10 ? 35 : 50;
   let cellWidth = maxX > 20 ? 45 : maxX > 12 ? 60 : 85;
   let fontSize = maxY > 15 || maxX > 20 ? 6 : maxY > 10 || maxX > 12 ? 8 : 10;
 
-  // 2. Calculer l'espace avec une plus grande marge de sécurité (150px sur les côtés)
   let requiredWidth = maxX * (cellWidth + 6) + 150;
   let requiredHeight = maxY * (cellHeight + 6) + 250;
 
-  // 3. Forcer le ratio A4 Paysage (1.414)
   let finalWidth = requiredWidth;
   let finalHeight = requiredHeight;
 
@@ -46,7 +41,6 @@ function exportToPDF() {
     finalWidth = finalHeight * 1.414;
   }
 
-  // 4. Génération du HTML
   let htmlString = `
     <div style="width: ${Math.ceil(finalWidth)}px; height: ${Math.ceil(finalHeight)}px; padding: 40px; background: white; font-family: Arial, sans-serif; box-sizing: border-box; display: flex; flex-direction: column; align-items: center;">
         <div style="text-align: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #000; width: 100%;">
@@ -76,7 +70,6 @@ function exportToPDF() {
         }
       }
 
-      // Blocs plus stricts (overflow hidden et padding réduit)
       htmlString += `<td style="width: ${cellWidth}px; height: ${cellHeight}px; border: 1px solid #94a3b8; text-align: center; vertical-align: middle; border-radius: 4px; padding: 1px; overflow: hidden; box-sizing: border-box;">`;
       htmlString += `<div style="font-size: ${Math.max(fontSize - 1, 6)}px; color: #64748b; line-height: 1; margin-bottom: 2px;">${seatLabel}</div>`;
       if (studentName !== "") {
@@ -106,7 +99,6 @@ function exportToPDF() {
   html2pdf().set(opt).from(htmlString).save();
 }
 
-// --- 3. DRAG AND DROP ---
 document.addEventListener("DOMContentLoaded", () => {
   let draggedCard = null;
   let sourceZone = null;
@@ -208,18 +200,24 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      if (targetType === "pmr" && !isPMRStudent) {
-        if (!confirm("Attention : étudiant non PMR sur place PMR. Continuer ?"))
-          return;
+      if (isPMRStudent && targetType !== "pmr") {
+        alert(
+          "Erreur : Un étudiant PMR doit obligatoirement être placé sur une place PMR.",
+        );
+        return;
       }
 
-      if (targetType === "tiers" && !isTiersTempsStudent) {
-        if (
-          !confirm(
-            "Attention : étudiant non Tiers Temps sur place Tiers Temps. Continuer ?",
-          )
-        )
+      const requiresPmrConfirm = targetType === "pmr" && !isPMRStudent;
+      const requiresTiersConfirm =
+        targetType === "tiers" && !isTiersTempsStudent;
+
+      if (requiresPmrConfirm || requiresTiersConfirm) {
+        const confirmMessage = requiresPmrConfirm
+          ? "Attention : étudiant non PMR sur place PMR. Continuer ?"
+          : "Attention : étudiant non Tiers Temps sur place Tiers Temps. Continuer ?";
+        if (!confirm(confirmMessage)) {
           return;
+        }
       }
 
       const targetContentArea = targetZone.querySelector(".content-area");
@@ -247,12 +245,10 @@ function reshufflePlacement() {
 function preparerSauvegarde() {
   let placements = [];
 
-  // On parcourt toutes les cases qui ont la classe 'case-etudiant'
   document.querySelectorAll(".case-etudiant").forEach((caseHtml) => {
     let idEtudiant = caseHtml.getAttribute("data-id-etudiant");
     let idSiege = caseHtml.getAttribute("data-id-siege");
 
-    // Si la case contient bien un élève et un siège
     if (idEtudiant && idSiege && idEtudiant !== "null" && idEtudiant !== "") {
       placements.push({
         id_etudiant: parseInt(idEtudiant),
@@ -261,25 +257,20 @@ function preparerSauvegarde() {
     }
   });
 
-  // Si la salle est vide, on prévient l'utilisateur
   if (placements.length === 0) {
     alert("Erreur : Aucun étudiant n'a été placé !");
     return;
   }
 
-  // On transforme le tableau en JSON et on le met dans le formulaire
   document.getElementById("placements_json").value = JSON.stringify(placements);
 
-  // On envoie le formulaire au PHP !
   document.getElementById("form-sauvegarde").submit();
 }
 function preparerSauvegarde() {
   let placements = [];
 
-  // On parcourt chaque cellule (td) de la table
   document.querySelectorAll("td.drop-zone").forEach((td) => {
     let idSiege = td.getAttribute("data-id-siege");
-    // On cherche si un étudiant est présent dans cette cellule
     let studentCard = td.querySelector(".case-etudiant");
 
     if (studentCard && idSiege) {
@@ -300,13 +291,10 @@ function preparerSauvegarde() {
     return;
   }
 
-  // On remplit le champ caché et on envoie le formulaire
   document.getElementById("placements_json").value = JSON.stringify(placements);
   document.getElementById("form-sauvegarde").submit();
 }
 
 function reshufflePlacement() {
-  if (confirm("Voulez-vous vraiment remélanger les places ?")) {
-    window.location.href = window.location.href + "&reshuffle=1";
-  }
+  window.location.href = window.location.href + "&reshuffle=1";
 }

@@ -166,6 +166,10 @@
     </div>
 </div>
 
+<script>
+    window.sieges = {{ sieges|default([])|json_encode|raw }};
+    window.hasSalle = {{ salle ? 'true' : 'false' }};
+</script>
 <script src="assets/javascript/config_salle.js"></script>
 
 {% endblock %}
