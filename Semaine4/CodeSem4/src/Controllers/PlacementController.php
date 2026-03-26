@@ -426,77 +426,11 @@ class PlacementController
             shuffle($etudiants);
             $warnings = [];
 
-            $pmrStudents = [];
-            $otherStudents = [];
-            foreach ($etudiants as $etu) {
-                if ((int) $etu['mob_reduite'] === 1) {
-                    $pmrStudents[] = $etu;
-                } else {
-                    $otherStudents[] = $etu;
-                }
-            }
-
-            if (count($pmrStudents) > 0 && count($siegesPMR) === 0) {
-                header("Location: index.php?page=nouveau_placement&id_devoir=" . $id_devoir . "&error=" . urlencode("Placement impossible : aucun siège PMR dans cette salle alors que le groupe contient des étudiants PMR."));
-                exit();
-            }
-
-            if (count($pmrStudents) > count($siegesPMR)) {
-                header("Location: index.php?page=nouveau_placement&id_devoir=" . $id_devoir . "&error=" . urlencode("Placement impossible : nombre de sièges PMR insuffisant pour les étudiants PMR du groupe."));
-                exit();
-            }
-
-            $buildLabel = function ($etu) {
-                $label = $etu['prenom_etudiant'] . " " . $etu['nom_etudiant'];
-                if ($etu['tiers_temps'] == 1)
-                    $label = "⏱️ " . $label;
-                if ($etu['mob_reduite'] == 1)
-                    $label = "🦽 " . $label;
-                return $label;
-            };
-
-            $placeStudent = function ($etu, $siege, $warnOnPmrForNonPmr = true) use (&$grid, &$warnings, $buildLabel) {
-                $x = ((int) $siege['coord_x']) + 1;
-                $y = ((int) $siege['coord_y']) + 1;
-                $label = $buildLabel($etu);
-
-                if (!($etu['tiers_temps'] == 1) && (int) $siege['type_siege'] == 4) {
-                    $warnings[] = "L'étudiant $label a été placé sur une place Tiers Temps.";
-                }
-
-                if ($warnOnPmrForNonPmr && !($etu['mob_reduite'] == 1) && (int) $siege['type_siege'] == 3) {
-                    $warnings[] = "L'étudiant $label a été placé sur une place PMR.";
-                }
-
-                $grid[$y][$x]['etudiant'] = $label;
-                $grid[$y][$x]['id_etudiant'] = $etu['id_etudiant'];
-                $grid[$y][$x]['id_siege'] = $siege['id_siege'];
-                $grid[$y][$x]['est_pmr'] = ($etu['mob_reduite'] == 1);
-                $grid[$y][$x]['est_tiers_temps'] = ($etu['tiers_temps'] == 1);
-            };
-
             $isAmphi = stripos($salle['nom_salle'] ?? '', 'amphi') !== false;
 
             if ($isAmphi) {
-                $sortFrontRows = function ($a, $b) {
-                    if ((int) $a['coord_y'] === (int) $b['coord_y']) {
-                        return (int) $a['coord_x'] <=> (int) $b['coord_x'];
-                    }
-                    return (int) $a['coord_y'] <=> (int) $b['coord_y'];
-                };
-
-                // 1) Les étudiants PMR sont placés en priorité et exclusivement sur sièges PMR.
-                $pmrSeatsSorted = array_values($siegesPMR);
-                usort($pmrSeatsSorted, $sortFrontRows);
-                foreach ($pmrStudents as $index => $etuPmr) {
-                    $placeStudent($etuPmr, $pmrSeatsSorted[$index], false);
-                }
-
-                $remainingPmrSeats = array_slice($pmrSeatsSorted, count($pmrStudents));
-
-                $candidateSeats = array_merge($siegesNormaux, $siegesTiersTemps, $remainingPmrSeats);
                 $countByParity = [0 => 0, 1 => 0];
-                foreach ($candidateSeats as $siege) {
+                foreach ($tousLesSieges as $siege) {
                     $parity = ((int) $siege['coord_x']) % 2;
                     $countByParity[$parity]++;
                 }
@@ -505,7 +439,7 @@ class PlacementController
 
                 $primarySeats = [];
                 $secondarySeats = [];
-                foreach ($candidateSeats as $siege) {
+                foreach ($tousLesSieges as $siege) {
                     $parity = ((int) $siege['coord_x']) % 2;
                     if ($parity === $primaryParity) {
                         $primarySeats[] = $siege;
@@ -514,23 +448,51 @@ class PlacementController
                     }
                 }
 
+                $sortFrontRows = function ($a, $b) {
+                    if ((int) $a['coord_y'] === (int) $b['coord_y']) {
+                        return (int) $a['coord_x'] <=> (int) $b['coord_x'];
+                    }
+                    return (int) $a['coord_y'] <=> (int) $b['coord_y'];
+                };
+
                 usort($primarySeats, $sortFrontRows);
                 usort($secondarySeats, $sortFrontRows);
 
-                if (count($otherStudents) > count($primarySeats)) {
+                if (count($etudiants) > count($primarySeats)) {
                     $warnings[] = "Capacité en colonnes alternées insuffisante : extension sur les autres colonnes.";
                 }
 
                 $orderedSeats = array_merge($primarySeats, $secondarySeats);
 
-                foreach ($otherStudents as $index => $etu) {
+                foreach ($etudiants as $index => $etu) {
                     if (!isset($orderedSeats[$index])) {
                         break;
                     }
-                    $placeStudent($etu, $orderedSeats[$index], true);
+
+                    $siege = $orderedSeats[$index];
+                    $x = $siege['coord_x'] + 1;
+                    $y = $siege['coord_y'] + 1;
+
+                    $label = $etu['prenom_etudiant'] . " " . $etu['nom_etudiant'];
+                    if ($etu['tiers_temps'] == 1)
+                        $label = "⏱️(TT) " . $label;
+                    elseif ($etu['mob_reduite'] == 1)
+                        $label = "🦽(PMR) " . $label;
+
+                    if (!($etu['tiers_temps'] == 1) && $siege['type_siege'] == 4) {
+                        $warnings[] = "L'étudiant $label a été placé sur une place Tiers Temps.";
+                    } elseif (!($etu['mob_reduite'] == 1) && $siege['type_siege'] == 3) {
+                        $warnings[] = "L'étudiant $label a été placé sur une place PMR.";
+                    }
+
+                    $grid[$y][$x]['etudiant'] = $label;
+                    $grid[$y][$x]['id_etudiant'] = $etu['id_etudiant'];
+                    $grid[$y][$x]['id_siege'] = $siege['id_siege'];
+                    $grid[$y][$x]['est_pmr'] = ($etu['mob_reduite'] == 1);
+                    $grid[$y][$x]['est_tiers_temps'] = ($etu['tiers_temps'] == 1);
                 }
             } else {
-                $availablePmrSeats = array_values($siegesPMR);
+                $availableSeats = array_values($tousLesSieges);
                 $occupiedByRow = [];
 
                 $countNeighbors = function ($coordX, $coordY, $occupiedByRow) {
@@ -548,44 +510,7 @@ class PlacementController
                     return $neighbors;
                 };
 
-                // 1) PMR d'abord sur sièges PMR uniquement.
-                foreach ($pmrStudents as $etu) {
-                    if (empty($availablePmrSeats)) {
-                        break;
-                    }
-
-                    $bestIndex = 0;
-                    $bestScore = PHP_INT_MAX;
-
-                    foreach ($availablePmrSeats as $index => $candidate) {
-                        $cx = (int) $candidate['coord_x'];
-                        $cy = (int) $candidate['coord_y'];
-                        $neighbors = $countNeighbors($cx, $cy, $occupiedByRow);
-                        $score = ($neighbors * 1000) + ($cy * 100);
-
-                        if ($score < $bestScore) {
-                            $bestScore = $score;
-                            $bestIndex = $index;
-                        }
-                    }
-
-                    $pmrSeat = $availablePmrSeats[$bestIndex];
-                    array_splice($availablePmrSeats, $bestIndex, 1);
-
-                    $coordX = (int) $pmrSeat['coord_x'];
-                    $coordY = (int) $pmrSeat['coord_y'];
-                    if (!isset($occupiedByRow[$coordY])) {
-                        $occupiedByRow[$coordY] = [];
-                    }
-                    $occupiedByRow[$coordY][$coordX] = true;
-
-                    $placeStudent($etu, $pmrSeat, false);
-                }
-
-                // 2) Les autres étudiants : normales + tiers + sièges PMR restants.
-                $availableSeats = array_values(array_merge($siegesNormaux, $siegesTiersTemps, $availablePmrSeats));
-
-                foreach ($otherStudents as $etu) {
+                foreach ($etudiants as $etu) {
                     if (empty($availableSeats)) {
                         break;
                     }
@@ -603,8 +528,10 @@ class PlacementController
                         // Priorité secondaire: remplir les rangs de devant d'abord.
                         $frontRowWeight = $cy * 100;
 
-                        // Bonus uniquement pour mieux placer Tiers Temps.
+                        // Léger bonus pour placer PMR/Tiers sur la bonne place quand possible.
                         $typeBonus = 0;
+                        if ($etu['mob_reduite'] == 1 && (int) $candidate['type_siege'] == 3)
+                            $typeBonus = -30;
                         if ($etu['tiers_temps'] == 1 && (int) $candidate['type_siege'] == 4)
                             $typeBonus = -30;
 
@@ -627,7 +554,26 @@ class PlacementController
                     }
                     $occupiedByRow[$coordY][$coordX] = true;
 
-                    $placeStudent($etu, $siege, true);
+                    $x = $coordX + 1;
+                    $y = $coordY + 1;
+
+                    $label = $etu['prenom_etudiant'] . " " . $etu['nom_etudiant'];
+                    if ($etu['tiers_temps'] == 1)
+                        $label = "⏱️ " . $label;
+                    elseif ($etu['mob_reduite'] == 1)
+                        $label = "🦽 " . $label;
+
+                    if (!($etu['tiers_temps'] == 1) && $siege['type_siege'] == 4) {
+                        $warnings[] = "L'étudiant $label a été placé sur une place Tiers Temps.";
+                    } elseif (!($etu['mob_reduite'] == 1) && $siege['type_siege'] == 3) {
+                        $warnings[] = "L'étudiant $label a été placé sur une place PMR.";
+                    }
+
+                    $grid[$y][$x]['etudiant'] = $label;
+                    $grid[$y][$x]['id_etudiant'] = $etu['id_etudiant'];
+                    $grid[$y][$x]['id_siege'] = $siege['id_siege'];
+                    $grid[$y][$x]['est_pmr'] = ($etu['mob_reduite'] == 1);
+                    $grid[$y][$x]['est_tiers_temps'] = ($etu['tiers_temps'] == 1);
                 }
             }
 

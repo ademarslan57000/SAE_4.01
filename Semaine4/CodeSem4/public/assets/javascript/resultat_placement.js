@@ -1,23 +1,3 @@
-function savePlacement() {
-  let placementData = [];
-
-  document.querySelectorAll(".drop-zone").forEach((zone) => {
-    const studentSpan = zone.querySelector(".student-name");
-    if (studentSpan) {
-      placementData.push({
-        x: zone.dataset.x,
-        y: zone.dataset.y,
-        label: studentSpan.textContent.trim(),
-      });
-    }
-  });
-
-  console.log("Données de placement :", JSON.stringify(placementData));
-  alert(
-    "Données capturées avec succès ! Ouvre la console (F12) pour voir le JSON.",
-  );
-}
-
 function exportToPDF() {
   const maxY = globalThis.planConfig.maxY;
   const maxX = globalThis.planConfig.maxX;
@@ -62,12 +42,22 @@ function exportToPDF() {
         '.drop-zone[data-y="' + y + '"][data-x="' + x + '"]',
       );
       let studentName = "";
+      let zoneType = "none";
 
       if (zone) {
+        zoneType = (zone.dataset.type || "none").toLowerCase();
         let studentSpan = zone.querySelector(".student-name");
         if (studentSpan) {
           studentName = studentSpan.textContent.trim();
         }
+      }
+
+      const isCorridor =
+        zoneType === "couloir" || zoneType === "vide" || zoneType === "0";
+
+      if (isCorridor) {
+        htmlString += `<td style="width: ${cellWidth}px; height: ${cellHeight}px; border: none; background: transparent; padding: 1px; box-sizing: border-box;"></td>`;
+        continue;
       }
 
       htmlString += `<td style="width: ${cellWidth}px; height: ${cellHeight}px; border: 1px solid #94a3b8; text-align: center; vertical-align: middle; border-radius: 4px; padding: 1px; overflow: hidden; box-sizing: border-box;">`;
@@ -207,17 +197,18 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      const requiresPmrConfirm = targetType === "pmr" && !isPMRStudent;
-      const requiresTiersConfirm =
-        targetType === "tiers" && !isTiersTempsStudent;
-
-      if (requiresPmrConfirm || requiresTiersConfirm) {
-        const confirmMessage = requiresPmrConfirm
-          ? "Attention : étudiant non PMR sur place PMR. Continuer ?"
-          : "Attention : étudiant non Tiers Temps sur place Tiers Temps. Continuer ?";
-        if (!confirm(confirmMessage)) {
+      if (targetType === "pmr" && !isPMRStudent) {
+        if (!confirm("Attention : étudiant non PMR sur place PMR. Continuer ?"))
           return;
-        }
+      }
+
+      if (targetType === "tiers" && !isTiersTempsStudent) {
+        if (
+          !confirm(
+            "Attention : étudiant non Tiers Temps sur place Tiers Temps. Continuer ?",
+          )
+        )
+          return;
       }
 
       const targetContentArea = targetZone.querySelector(".content-area");
@@ -237,11 +228,6 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 });
 
-function reshufflePlacement() {
-  const url = new URL(globalThis.location.href);
-  url.searchParams.set("reshuffle", "1");
-  globalThis.location.href = url.toString();
-}
 function preparerSauvegarde() {
   let placements = [];
 
@@ -296,5 +282,7 @@ function preparerSauvegarde() {
 }
 
 function reshufflePlacement() {
-  window.location.href = window.location.href + "&reshuffle=1";
+  if (confirm("Voulez-vous vraiment remélanger les places ?")) {
+    window.location.href = window.location.href + "&reshuffle=1";
+  }
 }
